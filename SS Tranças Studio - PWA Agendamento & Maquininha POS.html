@@ -1,0 +1,2122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1C1613">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SS Tranças">
+    <link id="pwa-manifest-link" rel="manifest" href="javascript:void(0)">
+    <link id="pwa-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%231C1613'/%3E%3Ctext x='50' y='63' font-size='44' text-anchor='middle' fill='%23C89D54'%3ESS%3C/text%3E%3C/svg%3E">
+    <title>SS Tranças Studio | Agendamento & Gestão POS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond (Elegância) & Plus Jakarta Sans (Legibilidade) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                    },
+                    colors: {
+                        studio: {
+                            bg: '#FAF7F2',
+                            card: '#FFFFFF',
+                            dark: '#1C1613',
+                            terracotta: '#B55D3D',
+                            terracottaHover: '#9A4B2E',
+                            gold: '#C89D54',
+                            goldLight: '#F4EBDD',
+                            sand: '#EFE8DD',
+                            muted: '#6E6259'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-studio-bg text-studio-dark font-sans antialiased min-h-screen flex flex-col selection:bg-studio-terracotta selection:text-white">
+
+    <!-- Notificação Toast Global (Substitui alert/confirm) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Cabeçalho Superior com Alternância de Visão -->
+    <header class="bg-studio-dark text-white sticky top-0 z-40 shadow-lg border-b border-studio-gold/20">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Marca -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-studio-gold to-studio-terracotta flex items-center justify-center text-white font-serif font-bold text-xl shadow-md border border-white/20">
+                    SS
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-wide text-white leading-none">
+                            SS Tranças Studio
+                        </h1>
+                        <span id="pwa-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            App Web
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-studio-gold tracking-widest uppercase mt-0.5">Beleza & Ancestralidade</p>
+                </div>
+            </div>
+
+            <!-- Ações de Aplicativo + Seletor de Modo -->
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                <button type="button" onclick="triggerInstallOrGuide()" id="btn-install-app" class="px-3.5 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 bg-studio-gold text-studio-dark hover:bg-amber-300 shadow">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                    <span id="btn-install-label">Instalar App</span>
+                </button>
+
+                <!-- Seletor de Modo: Cliente vs Studio Admin -->
+                <div class="bg-white/10 p-1 rounded-full flex items-center border border-white/15 flex-1 sm:flex-initial justify-between sm:justify-start">
+                    <button onclick="switchMainView('client')" id="btn-view-client" class="flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-studio-terracotta text-white shadow">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Agendar Horário</span>
+                    </button>
+                    <button onclick="switchMainView('admin')" id="btn-view-admin" class="flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-stone-300 hover:text-white">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span>Painel Studio & POS</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner de Instalação PWA -->
+    <div id="pwa-install-banner" class="max-w-6xl w-full mx-auto px-4 pt-4">
+        <div class="bg-white border border-studio-gold/50 rounded-2xl p-3.5 sm:px-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-studio-goldLight text-studio-terracotta flex items-center justify-center shrink-0 border border-studio-gold/30">
+                    <i data-lucide="download-cloud" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <p class="text-xs sm:text-sm font-bold text-studio-dark">Use o SS Tranças como aplicativo na tela inicial</p>
+                    <p id="pwa-banner-subtext" class="text-[11px] sm:text-xs text-studio-muted">Acesso rápido, tela cheia e dados salvos localmente no seu aparelho.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button type="button" onclick="openInstallGuideModal()" class="px-3 py-2 rounded-xl bg-studio-bg hover:bg-studio-sand text-studio-dark border border-studio-sand text-xs font-bold">
+                    Android / iPhone
+                </button>
+                <button type="button" onclick="triggerInstallOrGuide()" id="banner-install-action" class="px-3.5 py-2 rounded-xl bg-studio-terracotta hover:bg-studio-terracottaHover text-white text-xs font-bold shadow-sm">
+                    Instalar Agora
+                </button>
+                <button type="button" onclick="dismissInstallBanner()" class="p-2 text-studio-muted hover:text-studio-dark rounded-lg text-xs" title="Ocultar aviso">
+                    ✕
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- VISÃO 1: CLIENTE (AGENDAMENTO ONLINE)                     -->
+        <!-- ========================================================= -->
+        <section id="view-client" class="space-y-8">
+            <!-- Banner Boas-Vindas -->
+            <div class="bg-gradient-to-r from-studio-dark via-[#2A201B] to-studio-terracotta rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="inline-block px-3 py-1 rounded-full bg-studio-gold/20 text-studio-gold text-xs font-semibold tracking-wider uppercase mb-3 border border-studio-gold/30">
+                        Agenda Aberta • @sstrancasstudio
+                    </span>
+                    <h2 class="font-serif text-3xl sm:text-4xl font-bold leading-tight mb-2">
+                        Realce sua identidade com tranças feitas sob medida.
+                    </h2>
+                    <p class="text-stone-300 text-sm sm:text-base">
+                        Escolha seu modelo favorito, reserve seu horário com sinal facilitado via Pix ou Cartão e receba confirmação imediata.
+                    </p>
+                </div>
+                <div class="hidden md:flex absolute right-8 bottom-4 opacity-15 pointer-events-none">
+                    <i data-lucide="crown" class="w-40 h-40 text-studio-gold"></i>
+                </div>
+            </div>
+
+            <!-- Grid Principal do Agendamento -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Coluna Esquerda: Passos 1, 2 e 3 -->
+                <div class="lg:col-span-7 space-y-6">
+                    
+                    <!-- PASSO 1: Catálogo de Serviços -->
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-studio-sand">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-full bg-studio-terracotta text-white text-xs font-bold flex items-center justify-center">1</span>
+                                <h3 class="font-serif text-2xl font-bold text-studio-dark">Escolha o Estilo de Trança</h3>
+                            </div>
+                        </div>
+
+                        <div id="client-services-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <!-- Renderizado via JS -->
+                        </div>
+
+                        <!-- Opção de Material (Jumbo) -->
+                        <div class="mt-4 pt-4 border-t border-studio-sand">
+                            <label class="flex items-center justify-between p-3.5 rounded-2xl bg-studio-bg border border-studio-sand cursor-pointer hover:border-studio-gold transition-colors">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" id="include-jumbo" onchange="updateBookingSummary()" class="w-5 h-5 rounded text-studio-terracotta focus:ring-studio-terracotta accent-studio-terracotta">
+                                    <div>
+                                        <p class="font-semibold text-sm text-studio-dark">Incluir Pacotes de Jumbo (Material do Studio)</p>
+                                        <p class="text-xs text-studio-muted">Fibra premium leve e macia já inclusa no dia</p>
+                                    </div>
+                                </div>
+                                <span id="jumbo-price-label" class="font-bold text-sm text-studio-terracotta">+ R$ 45,00</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- PASSO 2: Data e Horário -->
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-studio-sand">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <span class="w-7 h-7 rounded-full bg-studio-terracotta text-white text-xs font-bold flex items-center justify-center">2</span>
+                            <h3 class="font-serif text-2xl font-bold text-studio-dark">Data e Horário</h3>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1.5">Selecione a Data</label>
+                                <input type="date" id="booking-date" onchange="renderAvailableSlots()" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg font-medium text-sm focus:outline-none focus:border-studio-terracotta">
+                                <p id="date-day-info" class="text-xs text-studio-terracotta mt-1.5 font-medium"></p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1.5">Horários Disponíveis</label>
+                                <div id="booking-slots" class="grid grid-cols-2 gap-2">
+                                    <!-- Renderizado via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PASSO 3: Seus Dados e Personalização -->
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-studio-sand">
+                        <div class="flex items-center gap-2.5 mb-4">
+                            <span class="w-7 h-7 rounded-full bg-studio-terracotta text-white text-xs font-bold flex items-center justify-center">3</span>
+                            <h3 class="font-serif text-2xl font-bold text-studio-dark">Seus Dados & Preferências</h3>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">Nome Completo *</label>
+                                    <input type="text" id="client-name" placeholder="Ex: Camila Santos" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm focus:outline-none focus:border-studio-terracotta">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">WhatsApp *</label>
+                                    <input type="tel" id="client-phone" placeholder="(21) 99999-9999" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm focus:outline-none focus:border-studio-terracotta">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">Cor do Cabelo / Jumbo</label>
+                                    <select id="client-hair-color" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm focus:outline-none focus:border-studio-terracotta">
+                                        <option value="Preto Natural (Cor 1 / 1B)">Preto Natural (Cor 1 / 1B)</option>
+                                        <option value="Castanho Escuro (Cor 2)">Castanho Escuro (Cor 2)</option>
+                                        <option value="Castanho Chocolate (Cor 4)">Castanho Chocolate (Cor 4)</option>
+                                        <option value="Mel / Loiro Dourado (Cor 27)">Mel / Loiro Dourado (Cor 27)</option>
+                                        <option value="Ruivo Acobreado (Cor 350)">Ruivo Acobreado (Cor 350)</option>
+                                        <option value="Marsala / Borgonha (99J)">Marsala / Borgonha (99J)</option>
+                                        <option value="Ombré Hair / Mesclado">Ombré Hair / Mesclado</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">Comprimento Desejado</label>
+                                    <select id="client-length" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm focus:outline-none focus:border-studio-terracotta">
+                                        <option value="Na altura do ombro">Na altura do ombro</option>
+                                        <option value="Meio das costas (Padrão)" selected>Meio das costas (Padrão)</option>
+                                        <option value="Cintura">Cintura</option>
+                                        <option value="Quadril (Longa)">Quadril (Longa)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">Observações (Opcional)</label>
+                                <input type="text" id="client-notes" placeholder="Ex: Cabelo curto na nuca, preferência por pontas finas..." class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm focus:outline-none focus:border-studio-terracotta">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Resumo & Pagamento do Sinal -->
+                <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+                    <div class="bg-white rounded-3xl p-6 shadow-md border border-studio-gold/40">
+                        <h3 class="font-serif text-2xl font-bold text-studio-dark border-b border-studio-sand pb-3 mb-4 flex items-center justify-between">
+                            <span>Resumo da Reserva</span>
+                            <i data-lucide="calendar-check" class="w-5 h-5 text-studio-terracotta"></i>
+                        </h3>
+
+                        <!-- Detalhes do Serviço Selecionado -->
+                        <div class="space-y-2.5 text-sm mb-5">
+                            <div class="flex justify-between">
+                                <span class="text-studio-muted">Serviço:</span>
+                                <span id="summary-service-name" class="font-bold text-studio-dark text-right">Selecione um serviço</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-studio-muted">Duração Estimada:</span>
+                                <span id="summary-duration" class="font-medium text-studio-dark">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-studio-muted">Data & Hora:</span>
+                                <span id="summary-datetime" class="font-medium text-studio-dark">-</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-studio-muted">Material (Jumbo):</span>
+                                <span id="summary-jumbo" class="font-medium text-studio-dark">Cliente leva</span>
+                            </div>
+                        </div>
+
+                        <!-- Valores e Regra do Sinal -->
+                        <div class="bg-studio-bg rounded-2xl p-4 space-y-2 border border-studio-sand mb-5">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-studio-muted">Valor Total do Serviço:</span>
+                                <span id="summary-total" class="font-bold text-studio-dark">R$ 0,00</span>
+                            </div>
+                            <div class="flex justify-between items-center pt-2 border-t border-studio-sand">
+                                <div>
+                                    <span class="text-xs font-bold uppercase tracking-wider text-studio-terracotta block">Sinal para Reserva (<span id="summary-deposit-percent">30</span>%)</span>
+                                    <span class="text-[11px] text-studio-muted">Abatido do valor total no dia</span>
+                                </div>
+                                <span id="summary-deposit" class="text-xl font-bold text-studio-terracotta">R$ 0,00</span>
+                            </div>
+                            <div class="flex justify-between text-xs text-studio-muted pt-1">
+                                <span>Restante a pagar no Studio:</span>
+                                <span id="summary-remaining" class="font-semibold">R$ 0,00</span>
+                            </div>
+                        </div>
+
+                        <!-- Forma de Pagamento do Sinal -->
+                        <div class="mb-5">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-2">Como deseja pagar o sinal?</label>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" onclick="selectClientPaymentMethod('pix')" id="pay-opt-pix" class="p-3 rounded-xl border-2 border-studio-terracotta bg-studio-terracotta/5 text-left transition-all">
+                                    <div class="flex items-center gap-2 font-bold text-sm text-studio-terracotta">
+                                        <i data-lucide="qr-code" class="w-4 h-4"></i>
+                                        <span>Pix Imediato</span>
+                                    </div>
+                                    <p class="text-[11px] text-studio-muted mt-0.5">Confirmação rápida</p>
+                                </button>
+                                <button type="button" onclick="selectClientPaymentMethod('card_link')" id="pay-opt-card" class="p-3 rounded-xl border border-studio-sand bg-white text-left hover:border-studio-gold transition-all">
+                                    <div class="flex items-center gap-2 font-bold text-sm text-studio-dark">
+                                        <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                        <span>Cartão / Maquininha</span>
+                                    </div>
+                                    <p class="text-[11px] text-studio-muted mt-0.5">Link ou presencial</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Box Dinâmico de Pix ou Cartão -->
+                        <div id="client-pix-box" class="bg-studio-goldLight/60 border border-studio-gold/40 rounded-2xl p-4 mb-5 text-center">
+                            <p class="text-xs font-semibold text-studio-dark mb-2">Escaneie ou copie a Chave Pix do Studio:</p>
+                            <!-- QR Code SVG Estilizado -->
+                            <div class="w-28 h-28 mx-auto bg-white p-2 rounded-xl shadow-sm border border-studio-sand mb-2 flex items-center justify-center">
+                                <svg viewBox="0 0 100 100" class="w-full h-full text-studio-dark fill-current">
+                                    <rect x="10" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                                    <rect x="17" y="17" width="11" height="11"/>
+                                    <rect x="65" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                                    <rect x="72" y="17" width="11" height="11"/>
+                                    <rect x="10" y="65" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
+                                    <rect x="17" y="72" width="11" height="11"/>
+                                    <rect x="45" y="15" width="10" height="10"/>
+                                    <rect x="45" y="35" width="10" height="15"/>
+                                    <rect x="15" y="45" width="15" height="10"/>
+                                    <rect x="65" y="45" width="20" height="10"/>
+                                    <rect x="45" y="65" width="12" height="12"/>
+                                    <rect x="68" y="68" width="22" height="22"/>
+                                </svg>
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-white p-2 rounded-xl border border-studio-sand">
+                                <input type="text" id="display-pix-key" readonly value="sstrancasstudio@pix.com.br" class="w-full text-xs font-mono text-studio-dark bg-transparent focus:outline-none">
+                                <button type="button" onclick="copyPixKey()" class="px-2.5 py-1.5 bg-studio-dark text-white rounded-lg text-xs font-semibold hover:bg-studio-terracotta transition-colors shrink-0 flex items-center gap-1">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Copiar</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="client-card-box" class="hidden bg-studio-bg border border-studio-sand rounded-2xl p-4 mb-5 text-xs text-studio-muted space-y-1.5">
+                            <p class="font-bold text-studio-dark flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-studio-terracotta"></i>
+                                Pagamento via Cartão (Crédito/Débito)
+                            </p>
+                            <p>Ao confirmar, enviaremos o link seguro de pagamento do sinal ou você poderá passar diretamente na <strong>Maquininha do Studio</strong> caso esteja presencialmente.</p>
+                        </div>
+
+                        <!-- Botão Finalizar Agendamento -->
+                        <button type="button" onclick="submitClientBooking()" class="w-full py-4 px-6 rounded-2xl bg-studio-terracotta hover:bg-studio-terracottaHover text-white font-bold text-sm sm:text-base shadow-lg shadow-studio-terracotta/25 transition-all flex items-center justify-center gap-2 active:scale-[0.99]">
+                            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                            <span>Confirmar Agendamento</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISÃO 2: STUDIO / ADMIN (GESTÃO & MAQUININHA POS)         -->
+        <!-- ========================================================= -->
+        <section id="view-admin" class="hidden space-y-6">
+            
+            <!-- Sub-navegação do Painel Admin -->
+            <div class="bg-white p-2 rounded-2xl shadow-sm border border-studio-sand flex flex-wrap gap-2">
+                <button onclick="switchAdminTab('agenda')" id="tab-admin-agenda" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-studio-dark text-white transition-all">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>Agenda & Clientes</span>
+                </button>
+                <button onclick="switchAdminTab('pos')" id="tab-admin-pos" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 text-studio-muted hover:bg-studio-bg transition-all">
+                    <i data-lucide="credit-card" class="w-4 h-4 text-studio-terracotta"></i>
+                    <span>Maquininha (PDV)</span>
+                </button>
+                <button onclick="switchAdminTab('finance')" id="tab-admin-finance" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 text-studio-muted hover:bg-studio-bg transition-all">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                    <span>Financeiro</span>
+                </button>
+                <button onclick="switchAdminTab('settings')" id="tab-admin-settings" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 text-studio-muted hover:bg-studio-bg transition-all">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Serviços & Config</span>
+                </button>
+            </div>
+
+            <!-- ABA ADMIN 1: AGENDA DO STUDIO -->
+            <div id="admin-panel-agenda" class="space-y-6">
+                <!-- Cards de Resumo Rápido -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-studio-sand shadow-sm">
+                        <p class="text-xs text-studio-muted font-semibold uppercase">Agendamentos Hoje</p>
+                        <p id="stat-today-count" class="text-2xl font-bold text-studio-dark mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-studio-sand shadow-sm">
+                        <p class="text-xs text-studio-muted font-semibold uppercase">Confirmados (Sinal Pago)</p>
+                        <p id="stat-confirmed-count" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-studio-sand shadow-sm">
+                        <p class="text-xs text-studio-muted font-semibold uppercase">Aguardando Sinal</p>
+                        <p id="stat-pending-count" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-studio-sand shadow-sm">
+                        <p class="text-xs text-studio-muted font-semibold uppercase">Saldo a Receber</p>
+                        <p id="stat-to-receive" class="text-2xl font-bold text-studio-terracotta mt-1">R$ 0,00</p>
+                    </div>
+                </div>
+
+                <!-- Filtros da Agenda -->
+                <div class="bg-white p-4 sm:p-5 rounded-3xl border border-studio-sand shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <h3 class="font-serif text-2xl font-bold text-studio-dark">Controle de Agendamentos</h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="date" id="filter-agenda-date" onchange="renderAdminAgenda()" class="p-2 rounded-xl border border-studio-sand text-xs font-medium bg-studio-bg">
+                            <button onclick="document.getElementById('filter-agenda-date').value=''; renderAdminAgenda();" class="px-3 py-2 rounded-xl bg-studio-sand text-xs font-semibold hover:bg-studio-gold/30">
+                                Ver Todos
+                            </button>
+                            <select id="filter-agenda-status" onchange="renderAdminAgenda()" class="p-2 rounded-xl border border-studio-sand text-xs font-medium bg-studio-bg">
+                                <option value="all">Todos os Status</option>
+                                <option value="Aguardando Sinal">Aguardando Sinal</option>
+                                <option value="Confirmado">Confirmado</option>
+                                <option value="Concluído">Concluído (Pago)</option>
+                                <option value="Cancelado">Cancelado</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Agendamentos -->
+                    <div id="admin-agenda-list" class="space-y-3">
+                        <!-- Renderizado via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA ADMIN 2: TERMINAL DE PAGAMENTO / MAQUININHA POS -->
+            <div id="admin-panel-pos" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    
+                    <!-- Painel de Configuração da Cobrança (Esquerda) -->
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border border-studio-sand shadow-sm space-y-5">
+                        <div class="flex items-center justify-between border-b border-studio-sand pb-3">
+                            <div>
+                                <h3 class="font-serif text-2xl font-bold text-studio-dark">Terminal de Cobrança (Maquininha)</h3>
+                                <p class="text-xs text-studio-muted">Conecte sua maquininha Bluetooth/Wi-Fi e cobre clientes na hora</p>
+                            </div>
+                            <span id="pos-connection-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Conectada
+                            </span>
+                        </div>
+
+                        <!-- Seleção da Maquininha -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">Modelo da Maquininha</label>
+                                <select id="pos-terminal-model" onchange="updatePosMachineDisplay()" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm font-semibold">
+                                    <option value="Mercado Pago Point Smart">Mercado Pago Point Smart</option>
+                                    <option value="PagBank Moderninha Pro">PagBank Moderninha Pro</option>
+                                    <option value="Stone Ton T3 Smart">Stone / Ton T3 Smart</option>
+                                    <option value="SumUp Solo">SumUp Solo</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">Vincular Agendamento (Opcional)</label>
+                                <select id="pos-booking-select" onchange="onPosBookingSelect()" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm font-medium">
+                                    <option value="">-- Venda Avulsa / Sem Agendamento --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Detalhes do Abatimento do Sinal (se houver agendamento) -->
+                        <div id="pos-booking-info" class="hidden bg-studio-goldLight/60 border border-studio-gold/40 rounded-2xl p-3.5 text-xs space-y-1">
+                            <div class="flex justify-between">
+                                <span class="text-studio-muted">Cliente:</span>
+                                <span id="pos-info-client" class="font-bold text-studio-dark"></span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-studio-muted">Valor Total do Serviço:</span>
+                                <span id="pos-info-total" class="font-semibold"></span>
+                            </div>
+                            <div class="flex justify-between text-emerald-700 font-semibold">
+                                <span>(-) Sinal já pago:</span>
+                                <span id="pos-info-deposit"></span>
+                            </div>
+                        </div>
+
+                        <!-- Valor a Cobrar e Descrição -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">Valor a Cobrar (R$) *</label>
+                                <input type="number" step="0.01" id="pos-amount" oninput="calculatePosInstallments()" placeholder="0.00" class="w-full p-3 rounded-xl border-2 border-studio-terracotta/50 bg-studio-bg text-xl font-bold text-studio-dark focus:outline-none focus:border-studio-terracotta">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-1">Descrição / Cliente</label>
+                                <input type="text" id="pos-description" placeholder="Ex: Restante Box Braids - Ana" class="w-full p-3.5 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                            </div>
+                        </div>
+
+                        <!-- Modalidade de Pagamento na Maquininha -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-studio-muted mb-2">Modalidade na Maquininha</label>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <button type="button" onclick="setPosMethod('credit')" id="pos-method-credit" class="p-3 rounded-xl border-2 border-studio-terracotta bg-studio-terracotta/10 font-bold text-xs sm:text-sm text-studio-terracotta flex flex-col items-center gap-1">
+                                    <i data-lucide="credit-card" class="w-5 h-5"></i>
+                                    <span>Crédito</span>
+                                </button>
+                                <button type="button" onclick="setPosMethod('debit')" id="pos-method-debit" class="p-3 rounded-xl border border-studio-sand bg-studio-bg font-bold text-xs sm:text-sm text-studio-dark flex flex-col items-center gap-1 hover:border-studio-gold">
+                                    <i data-lucide="banknote" class="w-5 h-5"></i>
+                                    <span>Débito</span>
+                                </button>
+                                <button type="button" onclick="setPosMethod('pix_pos')" id="pos-method-pix_pos" class="p-3 rounded-xl border border-studio-sand bg-studio-bg font-bold text-xs sm:text-sm text-studio-dark flex flex-col items-center gap-1 hover:border-studio-gold">
+                                    <i data-lucide="qr-code" class="w-5 h-5"></i>
+                                    <span>Pix na Máquina</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Parcelamento (Visível no Crédito) -->
+                        <div id="pos-installments-box" class="space-y-3 bg-studio-bg p-4 rounded-2xl border border-studio-sand">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="text-xs font-bold uppercase tracking-wider text-studio-dark">Parcelamento (1x a 12x)</label>
+                                <label class="flex items-center gap-1.5 text-xs font-medium text-studio-muted cursor-pointer">
+                                    <input type="checkbox" id="pos-pass-fee" onchange="calculatePosInstallments()" class="accent-studio-terracotta">
+                                    <span>Repassar taxa da maquininha ao cliente</span>
+                                </label>
+                            </div>
+                            <select id="pos-installments" onchange="calculatePosInstallments()" class="w-full p-3 rounded-xl border border-studio-sand bg-white text-sm font-semibold">
+                                <!-- Preenchido via JS -->
+                            </select>
+                            <div class="flex justify-between text-xs pt-1 border-t border-studio-sand">
+                                <span class="text-studio-muted">Taxa estimada (<span id="pos-fee-percent-label">3.19</span>%): <strong id="pos-fee-amount">R$ 0,00</strong></span>
+                                <span class="text-emerald-700 font-bold">Líquido Studio: <span id="pos-net-amount">R$ 0,00</span></span>
+                            </div>
+                        </div>
+
+                        <!-- Botão Enviar para Maquininha -->
+                        <button type="button" onclick="startPosTransaction()" id="btn-start-pos" class="w-full py-4 px-6 rounded-2xl bg-studio-dark hover:bg-studio-terracotta text-white font-bold text-base shadow-lg transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="nfc" class="w-5 h-5"></i>
+                            <span>Enviar Cobrança para Maquininha</span>
+                        </button>
+                    </div>
+
+                    <!-- Simulador Visual da Maquininha Física (Direita) -->
+                    <div class="lg:col-span-5 flex justify-center">
+                        <div class="w-full max-w-[320px] bg-gradient-to-b from-zinc-800 to-zinc-950 rounded-[2.5rem] p-5 shadow-2xl border-4 border-zinc-700 text-white relative">
+                            <!-- Sensor NFC Topo -->
+                            <div class="flex flex-col items-center justify-center pb-3 border-b border-zinc-800">
+                                <div class="w-12 h-1.5 bg-zinc-700 rounded-full mb-2"></div>
+                                <div class="flex items-center gap-1.5 text-[10px] text-zinc-400 uppercase tracking-widest">
+                                    <i data-lucide="wifi" class="w-3 h-3 text-emerald-400"></i>
+                                    <span id="machine-brand-header">Point Smart • SS Studio</span>
+                                </div>
+                            </div>
+
+                            <!-- Tela Digital da Maquininha -->
+                            <div id="machine-screen" class="my-4 bg-[#101820] border-2 border-zinc-700 rounded-2xl p-4 h-64 flex flex-col justify-between relative overflow-hidden">
+                                <!-- Estado 1: Aguardando Cobrança -->
+                                <div id="pos-state-idle" class="h-full flex flex-col items-center justify-center text-center space-y-2">
+                                    <div class="w-12 h-12 rounded-full bg-studio-terracotta/20 text-studio-gold flex items-center justify-center mb-1">
+                                        <i data-lucide="nfc" class="w-6 h-6"></i>
+                                    </div>
+                                    <p class="font-serif text-lg font-bold text-white">SS Tranças Studio</p>
+                                    <p class="text-xs text-zinc-400">Pronta para receber pagamento</p>
+                                    <p id="machine-idle-amount" class="text-2xl font-mono font-bold text-emerald-400 mt-2">R$ 0,00</p>
+                                </div>
+
+                                <!-- Estado 2: Aproxime ou Insira o Cartão -->
+                                <div id="pos-state-waiting" class="hidden h-full flex flex-col items-center justify-center text-center space-y-3">
+                                    <div class="w-14 h-14 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center animate-bounce">
+                                        <i data-lucide="contactless" class="w-8 h-8"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs uppercase tracking-wider text-amber-400 font-bold" id="machine-wait-method">CRÉDITO • 1X</p>
+                                        <p class="text-2xl font-mono font-bold text-white mt-0.5" id="machine-wait-amount">R$ 0,00</p>
+                                    </div>
+                                    <p class="text-xs text-zinc-300 animate-pulse">Aproxime, insira ou passe o cartão...</p>
+                                    <button onclick="simulateCardTap()" class="mt-1 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-full shadow">
+                                        Simular Aproximação / Senha
+                                    </button>
+                                </div>
+
+                                <!-- Estado 3: Processando -->
+                                <div id="pos-state-processing" class="hidden h-full flex flex-col items-center justify-center text-center space-y-3">
+                                    <div class="w-12 h-12 border-4 border-studio-gold border-t-transparent rounded-full animate-spin"></div>
+                                    <p class="text-sm font-bold text-white">Processando transação...</p>
+                                    <p class="text-xs text-zinc-400">Comunicando com a operadora</p>
+                                </div>
+
+                                <!-- Estado 4: Aprovado + Recibo -->
+                                <div id="pos-state-approved" class="hidden h-full flex flex-col items-center justify-center text-center space-y-2">
+                                    <div class="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                                        <i data-lucide="check" class="w-7 h-7"></i>
+                                    </div>
+                                    <p class="text-base font-bold text-emerald-400">PAGAMENTO APROVADO!</p>
+                                    <p class="text-xs font-mono text-zinc-300" id="machine-receipt-info">NSU: 849201 • AUT: 9921</p>
+                                    <div class="flex gap-2 pt-2">
+                                        <button onclick="showReceiptModal()" class="px-3 py-1.5 bg-white text-zinc-900 rounded-lg text-xs font-bold hover:bg-zinc-200">
+                                            Ver Comprovante
+                                        </button>
+                                        <button onclick="resetPosMachine()" class="px-3 py-1.5 bg-zinc-700 text-white rounded-lg text-xs font-bold hover:bg-zinc-600">
+                                            Nova Venda
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Teclado Físico Decorativo da Maquininha -->
+                            <div class="grid grid-cols-3 gap-2 pt-1">
+                                <div class="h-8 bg-zinc-800 rounded-lg flex items-center justify-center text-xs font-mono text-zinc-400">1</div>
+                                <div class="h-8 bg-zinc-800 rounded-lg flex items-center justify-center text-xs font-mono text-zinc-400">2</div>
+                                <div class="h-8 bg-zinc-800 rounded-lg flex items-center justify-center text-xs font-mono text-zinc-400">3</div>
+                                <div class="h-8 bg-zinc-800 rounded-lg flex items-center justify-center text-xs font-mono text-zinc-400">4</div>
+                                <div class="h-8 bg-zinc-800 rounded-lg flex items-center justify-center text-xs font-mono text-zinc-400">5</div>
+                                <div class="h-8 bg-zinc-800 rounded-lg flex items-center justify-center text-xs font-mono text-zinc-400">6</div>
+                                <button onclick="resetPosMachine()" class="h-8 bg-rose-900/80 hover:bg-rose-800 rounded-lg flex items-center justify-center text-[10px] font-bold text-rose-200">CANCELA</button>
+                                <div class="h-8 bg-zinc-800 rounded-lg flex items-center justify-center text-xs font-mono text-zinc-400">0</div>
+                                <button onclick="simulateCardTap()" class="h-8 bg-emerald-800/90 hover:bg-emerald-700 rounded-lg flex items-center justify-center text-[10px] font-bold text-emerald-200">ENTRA</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA ADMIN 3: CONTROLE FINANCEIRO -->
+            <div id="admin-panel-finance" class="hidden space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-studio-dark text-white p-5 rounded-3xl shadow-md">
+                        <p class="text-xs text-studio-gold uppercase font-semibold tracking-wider">Faturamento Total Recebido</p>
+                        <p id="fin-total-received" class="text-2xl sm:text-3xl font-bold mt-2">R$ 0,00</p>
+                        <p class="text-[11px] text-stone-400 mt-1">Valor líquido já em caixa</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-3xl border border-studio-sand shadow-sm">
+                        <p class="text-xs text-studio-muted uppercase font-semibold tracking-wider">Sinais via Pix</p>
+                        <p id="fin-pix-total" class="text-2xl font-bold text-emerald-700 mt-2">R$ 0,00</p>
+                        <p class="text-[11px] text-studio-muted mt-1">Reservas confirmadas</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-3xl border border-studio-sand shadow-sm">
+                        <p class="text-xs text-studio-muted uppercase font-semibold tracking-wider">Vendas na Maquininha</p>
+                        <p id="fin-pos-total" class="text-2xl font-bold text-studio-terracotta mt-2">R$ 0,00</p>
+                        <p class="text-[11px] text-studio-muted mt-1">Crédito, Débito & Pix POS</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-3xl border border-studio-sand shadow-sm">
+                        <p class="text-xs text-studio-muted uppercase font-semibold tracking-wider">A Receber (Agendados)</p>
+                        <p id="fin-pending-total" class="text-2xl font-bold text-amber-600 mt-2">R$ 0,00</p>
+                        <p class="text-[11px] text-studio-muted mt-1">Restante de atendimentos</p>
+                    </div>
+                </div>
+
+                <!-- Histórico de Transações -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-studio-sand shadow-sm">
+                    <h3 class="font-serif text-2xl font-bold text-studio-dark mb-4">Extrato de Movimentações</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-studio-sand text-xs uppercase text-studio-muted">
+                                    <th class="py-3 px-2">Data / Hora</th>
+                                    <th class="py-3 px-2">Descrição / Cliente</th>
+                                    <th class="py-3 px-2">Meio</th>
+                                    <th class="py-3 px-2">Valor Bruto</th>
+                                    <th class="py-3 px-2">Líquido Studio</th>
+                                </tr>
+                            </thead>
+                            <tbody id="finance-transactions-list" class="text-sm divide-y divide-studio-sand">
+                                <!-- Renderizado via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA ADMIN 4: CONFIGURAÇÕES DO STUDIO -->
+            <div id="admin-panel-settings" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Configurações Gerais & Taxas -->
+                    <div class="bg-white rounded-3xl p-6 border border-studio-sand shadow-sm space-y-4">
+                        <h3 class="font-serif text-2xl font-bold text-studio-dark border-b border-studio-sand pb-2">Regras, Pix & Taxas da Maquininha</h3>
+                        
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-studio-muted mb-1">Chave Pix do Studio</label>
+                            <input type="text" id="cfg-pix-key" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-studio-muted mb-1">WhatsApp do Studio</label>
+                                <input type="text" id="cfg-whatsapp" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-studio-muted mb-1">% de Sinal Exigido</label>
+                                <input type="number" id="cfg-deposit-percent" min="10" max="100" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-studio-muted mb-1">Valor Jumbo (R$)</label>
+                                <input type="number" id="cfg-jumbo-price" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-studio-muted mb-1">Taxa Débito (%)</label>
+                                <input type="number" step="0.01" id="cfg-debit-fee" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase text-studio-muted mb-1">Taxa Crédito 1x (%)</label>
+                                <input type="number" step="0.01" id="cfg-credit-fee" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-studio-muted mb-1">Horários Padrão (Seg a Sex - separados por vírgula)</label>
+                            <input type="text" id="cfg-weekday-slots" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-studio-muted mb-1">Horários aos Sábados (separados por vírgula)</label>
+                            <input type="text" id="cfg-saturday-slots" class="w-full p-3 rounded-xl border border-studio-sand bg-studio-bg text-sm">
+                        </div>
+
+                        <button onclick="saveStudioSettings()" class="w-full py-3 rounded-xl bg-studio-dark hover:bg-studio-terracotta text-white font-bold text-sm transition-colors">
+                            Salvar Configurações
+                        </button>
+
+                        <!-- Backup e Restauração JSON -->
+                        <div class="pt-4 border-t border-studio-sand space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <p class="text-xs font-bold uppercase text-studio-dark flex items-center gap-1.5">
+                                    <i data-lucide="hard-drive-download" class="w-4 h-4 text-studio-terracotta"></i>
+                                    <span>Backup & Restauração (JSON)</span>
+                                </p>
+                                <span class="text-[11px] text-studio-muted">Segurança diária</span>
+                            </div>
+                            <p class="text-xs text-studio-muted">Exporte todos os agendamentos, transações e serviços para um arquivo ou restaure um backup anterior.</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <button type="button" onclick="exportBackupJson()" class="py-2.5 px-3 rounded-xl bg-studio-goldLight hover:bg-studio-gold/30 text-studio-dark border border-studio-gold/40 font-bold text-xs flex items-center justify-center gap-1.5">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span>Baixar Backup JSON</span>
+                                </button>
+                                <label class="py-2.5 px-3 rounded-xl bg-studio-bg hover:bg-studio-sand text-studio-dark border border-studio-sand font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="upload" class="w-4 h-4"></i>
+                                    <span>Importar Backup JSON</span>
+                                    <input type="file" id="import-backup-file" accept=".json,application/json" onchange="importBackupJson(event)" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gerenciar Catálogo de Serviços -->
+                    <div class="bg-white rounded-3xl p-6 border border-studio-sand shadow-sm space-y-4">
+                        <div class="flex items-center justify-between border-b border-studio-sand pb-2">
+                            <h3 class="font-serif text-2xl font-bold text-studio-dark">Catálogo de Tranças</h3>
+                            <button onclick="resetDemoData()" class="text-xs text-rose-600 hover:underline font-semibold">Restaurar Padrão</button>
+                        </div>
+                        
+                        <div id="settings-services-list" class="space-y-3 max-h-[360px] overflow-y-auto pr-1">
+                            <!-- Renderizado via JS -->
+                        </div>
+
+                        <!-- Adicionar Novo Serviço -->
+                        <div class="pt-3 border-t border-studio-sand space-y-2">
+                            <p class="text-xs font-bold uppercase text-studio-muted">Adicionar Novo Estilo</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input type="text" id="new-srv-name" placeholder="Nome (Ex: Boho Braids)" class="p-2.5 rounded-xl border border-studio-sand bg-studio-bg text-xs">
+                                <input type="number" id="new-srv-price" placeholder="Preço (R$)" class="p-2.5 rounded-xl border border-studio-sand bg-studio-bg text-xs">
+                                <input type="text" id="new-srv-duration" placeholder="Duração (Ex: 5h)" class="p-2.5 rounded-xl border border-studio-sand bg-studio-bg text-xs">
+                            </div>
+                            <button onclick="addNewService()" class="w-full py-2.5 rounded-xl bg-studio-terracotta text-white text-xs font-bold hover:bg-studio-terracottaHover">
+                                + Adicionar ao Catálogo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DE COMPROVANTE (AGENDAMENTO OU MAQUININHA) -->
+    <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-studio-gold/40 space-y-4 animate-fade-in">
+            <div class="text-center border-b border-dashed border-studio-sand pb-4">
+                <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-2">
+                    <i data-lucide="check-circle-2" class="w-7 h-7"></i>
+                </div>
+                <h3 id="modal-receipt-title" class="font-serif text-2xl font-bold text-studio-dark">Comprovante Digital</h3>
+                <p class="text-xs text-studio-muted">SS Tranças Studio • @sstrancasstudio</p>
+            </div>
+
+            <div id="modal-receipt-body" class="bg-studio-bg p-4 rounded-2xl border border-studio-sand text-xs space-y-2 font-mono text-studio-dark">
+                <!-- Preenchido dinamicamente -->
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                <a id="modal-whatsapp-btn" href="#" target="_blank" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>Enviar no WhatsApp</span>
+                </a>
+                <button onclick="closeReceiptModal()" class="py-3 px-4 rounded-xl bg-studio-sand hover:bg-stone-300 text-studio-dark font-bold text-xs sm:text-sm">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL COMO INSTALAR O APLICATIVO (ANDROID, IPHONE E PC) -->
+    <div id="install-guide-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-studio-gold/40 space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-studio-sand pb-3">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-studio-terracotta">Progressive Web App (PWA)</span>
+                    <h3 class="font-serif text-2xl font-bold text-studio-dark">Instalar SS Tranças Studio</h3>
+                </div>
+                <button type="button" onclick="closeInstallGuideModal()" class="p-1.5 rounded-xl bg-studio-bg hover:bg-studio-sand text-studio-dark text-xs font-bold">✕</button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm text-studio-dark">
+                <div class="p-3.5 rounded-2xl bg-studio-bg border border-studio-sand space-y-1">
+                    <p class="font-bold text-studio-terracotta flex items-center gap-1.5">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span>Android (Google Chrome)</span>
+                    </p>
+                    <p class="text-xs text-studio-muted">Toque no menu de <strong>três pontos (⋮)</strong> no canto superior direito e selecione <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-studio-bg border border-studio-sand space-y-1">
+                    <p class="font-bold text-studio-terracotta flex items-center gap-1.5">
+                        <i data-lucide="share" class="w-4 h-4"></i>
+                        <span>iPhone / iPad (Safari)</span>
+                    </p>
+                    <p class="text-xs text-studio-muted">Toque no botão de <strong>Compartilhar</strong> (quadrado com seta para cima), role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-studio-bg border border-studio-sand space-y-1">
+                    <p class="font-bold text-studio-terracotta flex items-center gap-1.5">
+                        <i data-lucide="monitor" class="w-4 h-4"></i>
+                        <span>Computador (Chrome / Edge)</span>
+                    </p>
+                    <p class="text-xs text-studio-muted">Clique no ícone de <strong>Instalar</strong> na barra de endereço ou no botão <strong>"Instalar App"</strong> no topo quando disponível.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                <button type="button" id="modal-direct-install-btn" onclick="triggerNativeInstallPrompt()" class="hidden flex-1 py-3 px-4 rounded-xl bg-studio-terracotta hover:bg-studio-terracottaHover text-white font-bold text-xs sm:text-sm">
+                    Instalar Neste Dispositivo Agora
+                </button>
+                <button type="button" onclick="closeInstallGuideModal()" class="flex-1 py-3 px-4 rounded-xl bg-studio-dark text-white font-bold text-xs sm:text-sm">
+                    Entendi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <footer class="bg-studio-dark text-stone-400 text-xs py-6 mt-12 border-t border-white/10">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <p><strong class="text-white">SS Tranças Studio</strong> — Sistema de Agendamento & Maquininha POS Integrada</p>
+            <p>Dados salvos automaticamente no navegador</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT DA APLICAÇÃO -->
+    <script>
+        // =========================================================================
+        // 1. DADOS INICIAIS E ESTADO GLOBAL (PERSISTÊNCIA COM LOCALSTORAGE)
+        // =========================================================================
+        const STORAGE_KEY = 'ss_trancas_studio_v1';
+
+        const defaultData = {
+            settings: {
+                pixKey: 'sstrancasstudio@pix.com.br',
+                whatsapp: '5521999999999',
+                depositPercent: 30,
+                jumboPrice: 45,
+                debitFee: 1.49,
+                creditFee: 3.19,
+                weekdaySlots: ['08:00', '14:00'],
+                saturdaySlots: ['08:00', '11:30', '15:00']
+            },
+            services: [
+                { id: 'srv1', name: 'Box Braids Tradicional', price: 280, duration: '5h', desc: 'Tranças soltas clássicas com acabamento impecável.' },
+                { id: 'srv2', name: 'Knotless Braids (Sem Nó)', price: 340, duration: '5h30', desc: 'Raiz natural, leveza máxima e zero tensão.' },
+                { id: 'srv3', name: 'Gypsy / Boho Braids', price: 380, duration: '6h', desc: 'Tranças com cachos orgânicos soltos e movimento.' },
+                { id: 'srv4', name: 'Fulani Braids', price: 260, duration: '4h', desc: 'Nagô frontal estilizada com comprimento solto atrás.' },
+                { id: 'srv5', name: 'Trança Nagô Desenhada', price: 150, duration: '2h30', desc: 'Desenhos geométricos ou orgânicos rente ao couro.' },
+                { id: 'srv6', name: 'Manutenção / Retoque Frontal', price: 120, duration: '2h', desc: 'Renovação das fileiras frontais e alinhamento.' }
+            ],
+            bookings: [],
+            transactions: []
+        };
+
+        // Gera datas relativas para demonstração realista
+        function getRelativeDateStr(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        function initDemoRecords(state) {
+            const today = getRelativeDateStr(0);
+            const tomorrow = getRelativeDateStr(1);
+
+            state.bookings = [
+                {
+                    id: 'AG-1041',
+                    clientName: 'Mariana Oliveira',
+                    clientPhone: '(21) 98842-1120',
+                    serviceId: 'srv2',
+                    serviceName: 'Knotless Braids (Sem Nó)',
+                    date: today,
+                    time: '08:00',
+                    includeJumbo: true,
+                    hairColor: 'Castanho Chocolate (Cor 4)',
+                    length: 'Cintura',
+                    notes: 'Pontas finas',
+                    totalPrice: 385,
+                    depositAmount: 115.50,
+                    remainingAmount: 269.50,
+                    paymentMethod: 'pix',
+                    status: 'Confirmado',
+                    createdAt: new Date().toISOString()
+                },
+                {
+                    id: 'AG-1042',
+                    clientName: 'Beatriz Costa',
+                    clientPhone: '(21) 97611-4409',
+                    serviceId: 'srv3',
+                    serviceName: 'Gypsy / Boho Braids',
+                    date: today,
+                    time: '14:00',
+                    includeJumbo: true,
+                    hairColor: 'Preto Natural (Cor 1 / 1B)',
+                    length: 'Meio das costas (Padrão)',
+                    notes: '',
+                    totalPrice: 425,
+                    depositAmount: 127.50,
+                    remainingAmount: 297.50,
+                    paymentMethod: 'pix',
+                    status: 'Aguardando Sinal',
+                    createdAt: new Date().toISOString()
+                },
+                {
+                    id: 'AG-1043',
+                    clientName: 'Juliana Mendes',
+                    clientPhone: '(21) 99123-8877',
+                    serviceId: 'srv4',
+                    serviceName: 'Fulani Braids',
+                    date: tomorrow,
+                    time: '08:00',
+                    includeJumbo: false,
+                    hairColor: 'Mel / Loiro Dourado (Cor 27)',
+                    length: 'Meio das costas (Padrão)',
+                    notes: 'Cliente levará 2 pacotes de jumbo',
+                    totalPrice: 260,
+                    depositAmount: 78.00,
+                    remainingAmount: 182.00,
+                    paymentMethod: 'card_link',
+                    status: 'Confirmado',
+                    createdAt: new Date().toISOString()
+                }
+            ];
+
+            state.transactions = [
+                {
+                    id: 'TX-901',
+                    date: new Date().toLocaleString('pt-BR'),
+                    description: 'Sinal Reserva - Mariana Oliveira (Knotless Braids)',
+                    method: 'Pix',
+                    grossAmount: 115.50,
+                    netAmount: 115.50
+                },
+                {
+                    id: 'TX-902',
+                    date: new Date().toLocaleString('pt-BR'),
+                    description: 'Sinal Reserva - Juliana Mendes (Fulani Braids)',
+                    method: 'Maquininha (Crédito 1x)',
+                    grossAmount: 78.00,
+                    netAmount: 75.51
+                }
+            ];
+        }
+
+        let appState = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    return JSON.parse(raw);
+                }
+            } catch (e) {
+                console.error('Erro ao ler localStorage:', e);
+            }
+            const fresh = JSON.parse(JSON.stringify(defaultData));
+            initDemoRecords(fresh);
+            saveState(fresh);
+            return fresh;
+        }
+
+        function saveState(stateToSave = appState) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+            } catch (e) {
+                console.error('Erro ao salvar localStorage:', e);
+            }
+        }
+
+        function resetDemoData() {
+            const fresh = JSON.parse(JSON.stringify(defaultData));
+            initDemoRecords(fresh);
+            appState = fresh;
+            saveState();
+            renderAll();
+            showToast('Dados de demonstração restaurados com sucesso!', 'success');
+        }
+
+        // Variáveis de controle da UI
+        let selectedServiceId = appState.services[0]?.id || null;
+        let selectedTimeSlot = '';
+        let clientPaymentMethod = 'pix';
+        let posMethod = 'credit';
+        let currentPosReceiptData = null;
+
+        // =========================================================================
+        // 2. UTILITÁRIOS (FORMATAÇÃO, TOAST, NAVEGAÇÃO)
+        // =========================================================================
+        function formatBRL(value) {
+            return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatDateBR(isoDate) {
+            if (!isoDate) return '-';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-800 text-white border-emerald-600',
+                error: 'bg-rose-800 text-white border-rose-600',
+                info: 'bg-studio-dark text-white border-studio-gold'
+            };
+            toast.className = `pointer-events-auto p-3.5 rounded-2xl shadow-xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function switchMainView(view) {
+            const clientSec = document.getElementById('view-client');
+            const adminSec = document.getElementById('view-admin');
+            const btnClient = document.getElementById('btn-view-client');
+            const btnAdmin = document.getElementById('btn-view-admin');
+
+            if (view === 'client') {
+                clientSec.classList.remove('hidden');
+                adminSec.classList.add('hidden');
+                btnClient.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-studio-terracotta text-white shadow';
+                btnAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-stone-300 hover:text-white';
+                renderClientServices();
+                renderAvailableSlots();
+                updateBookingSummary();
+            } else {
+                clientSec.classList.add('hidden');
+                adminSec.classList.remove('hidden');
+                btnAdmin.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-studio-terracotta text-white shadow';
+                btnClient.className = 'flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-stone-300 hover:text-white';
+                renderAdminAgenda();
+                populatePosBookings();
+                renderFinanceDashboard();
+                renderSettingsForm();
+            }
+            lucide.createIcons();
+        }
+
+        function switchAdminTab(tab) {
+            const tabs = ['agenda', 'pos', 'finance', 'settings'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`admin-panel-${t}`);
+                const btn = document.getElementById(`tab-admin-${t}`);
+                if (t === tab) {
+                    panel.classList.remove('hidden');
+                    btn.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-studio-dark text-white transition-all';
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 text-studio-muted hover:bg-studio-bg transition-all';
+                }
+            });
+
+            if (tab === 'pos') {
+                populatePosBookings();
+                calculatePosInstallments();
+            } else if (tab === 'finance') {
+                renderFinanceDashboard();
+            } else if (tab === 'agenda') {
+                renderAdminAgenda();
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 3. VISÃO DA CLIENTE (AGENDAMENTO ONLINE)
+        // =========================================================================
+        function renderClientServices() {
+            const grid = document.getElementById('client-services-grid');
+            document.getElementById('jumbo-price-label').textContent = `+ ${formatBRL(appState.settings.jumboPrice)}`;
+            document.getElementById('display-pix-key').value = appState.settings.pixKey;
+
+            grid.innerHTML = appState.services.map(srv => {
+                const isSelected = srv.id === selectedServiceId;
+                return `
+                    <div onclick="selectService('${srv.id}')" class="p-4 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${isSelected ? 'border-studio-terracotta bg-studio-terracotta/5 shadow-sm' : 'border-studio-sand bg-studio-bg/50 hover:border-studio-gold'}">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h4 class="font-bold text-sm sm:text-base text-studio-dark">${srv.name}</h4>
+                                <span class="px-2 py-0.5 rounded-full bg-white text-[11px] font-semibold text-studio-muted border border-studio-sand shrink-0">
+                                    ⏱ ${srv.duration}
+                                </span>
+                            </div>
+                            <p class="text-xs text-studio-muted mt-1 line-clamp-2">${srv.desc || 'Acabamento profissional e duradouro.'}</p>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-studio-sand/70 flex items-center justify-between">
+                            <span class="font-bold text-base text-studio-terracotta">${formatBRL(srv.price)}</span>
+                            <span class="text-xs font-semibold ${isSelected ? 'text-studio-terracotta' : 'text-studio-muted'}">
+                                ${isSelected ? '✓ Selecionado' : 'Selecionar'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectService(id) {
+            selectedServiceId = id;
+            renderClientServices();
+            updateBookingSummary();
+        }
+
+        function renderAvailableSlots() {
+            const dateInput = document.getElementById('booking-date');
+            const slotsContainer = document.getElementById('booking-slots');
+            const dayInfo = document.getElementById('date-day-info');
+
+            if (!dateInput.value) {
+                dateInput.value = getRelativeDateStr(0);
+            }
+
+            const chosenDate = dateInput.value;
+            const dateObj = new Date(chosenDate + 'T12:00:00');
+            const dayOfWeek = dateObj.getDay(); // 0 = Dom, 6 = Sab
+
+            const dayNames = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+            dayInfo.textContent = `${dayNames[dayOfWeek]}`;
+
+            if (dayOfWeek === 0) {
+                slotsContainer.innerHTML = `<p class="col-span-2 text-xs text-rose-600 bg-rose-50 p-3 rounded-xl border border-rose-200">Studio fechado aos domingos. Escolha de segunda a sábado.</p>`;
+                selectedTimeSlot = '';
+                updateBookingSummary();
+                return;
+            }
+
+            const baseSlots = dayOfWeek === 6 ? appState.settings.saturdaySlots : appState.settings.weekdaySlots;
+
+            // Verifica horários já ocupados naquela data (não cancelados)
+            const occupiedSlots = appState.bookings
+                .filter(b => b.date === chosenDate && b.status !== 'Cancelado')
+                .map(b => b.time);
+
+            if (!baseSlots.includes(selectedTimeSlot) || occupiedSlots.includes(selectedTimeSlot)) {
+                selectedTimeSlot = baseSlots.find(s => !occupiedSlots.includes(s)) || '';
+            }
+
+            slotsContainer.innerHTML = baseSlots.map(slot => {
+                const isOccupied = occupiedSlots.includes(slot);
+                const isSelected = slot === selectedTimeSlot && !isOccupied;
+
+                if (isOccupied) {
+                    return `
+                        <button type="button" disabled class="p-2.5 rounded-xl border border-stone-200 bg-stone-100 text-stone-400 text-xs font-semibold line-through cursor-not-allowed">
+                            ${slot} (Ocupado)
+                        </button>
+                    `;
+                }
+
+                return `
+                    <button type="button" onclick="selectTimeSlot('${slot}')" class="p-2.5 rounded-xl border text-xs sm:text-sm font-bold transition-all ${isSelected ? 'border-studio-terracotta bg-studio-terracotta text-white shadow' : 'border-studio-sand bg-studio-bg text-studio-dark hover:border-studio-gold'}">
+                        ${slot}
+                    </button>
+                `;
+            }).join('');
+
+            updateBookingSummary();
+        }
+
+        function selectTimeSlot(slot) {
+            selectedTimeSlot = slot;
+            renderAvailableSlots();
+        }
+
+        function selectClientPaymentMethod(method) {
+            clientPaymentMethod = method;
+            const btnPix = document.getElementById('pay-opt-pix');
+            const btnCard = document.getElementById('pay-opt-card');
+            const boxPix = document.getElementById('client-pix-box');
+            const boxCard = document.getElementById('client-card-box');
+
+            if (method === 'pix') {
+                btnPix.className = 'p-3 rounded-xl border-2 border-studio-terracotta bg-studio-terracotta/5 text-left transition-all';
+                btnCard.className = 'p-3 rounded-xl border border-studio-sand bg-white text-left hover:border-studio-gold transition-all';
+                boxPix.classList.remove('hidden');
+                boxCard.classList.add('hidden');
+            } else {
+                btnCard.className = 'p-3 rounded-xl border-2 border-studio-terracotta bg-studio-terracotta/5 text-left transition-all';
+                btnPix.className = 'p-3 rounded-xl border border-studio-sand bg-white text-left hover:border-studio-gold transition-all';
+                boxCard.classList.remove('hidden');
+                boxPix.classList.add('hidden');
+            }
+        }
+
+        function copyPixKey() {
+            const input = document.getElementById('display-pix-key');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Chave Pix copiada! Cole no app do seu banco.', 'success');
+            } catch (err) {
+                showToast('Não foi possível copiar automaticamente.', 'error');
+            }
+        }
+
+        function updateBookingSummary() {
+            const service = appState.services.find(s => s.id === selectedServiceId);
+            const includeJumbo = document.getElementById('include-jumbo').checked;
+            const dateVal = document.getElementById('booking-date').value;
+
+            if (!service) return;
+
+            const jumboCost = includeJumbo ? Number(appState.settings.jumboPrice) : 0;
+            const total = Number(service.price) + jumboCost;
+            const depositPct = Number(appState.settings.depositPercent);
+            const deposit = Number(((total * depositPct) / 100).toFixed(2));
+            const remaining = Number((total - deposit).toFixed(2));
+
+            document.getElementById('summary-service-name').textContent = service.name;
+            document.getElementById('summary-duration').textContent = service.duration;
+            document.getElementById('summary-datetime').textContent = selectedTimeSlot ? `${formatDateBR(dateVal)} às ${selectedTimeSlot}` : 'Selecione um horário';
+            document.getElementById('summary-jumbo').textContent = includeJumbo ? `Incluso (+${formatBRL(jumboCost)})` : 'Cliente levará';
+            document.getElementById('summary-total').textContent = formatBRL(total);
+            document.getElementById('summary-deposit-percent').textContent = depositPct;
+            document.getElementById('summary-deposit').textContent = formatBRL(deposit);
+            document.getElementById('summary-remaining').textContent = formatBRL(remaining);
+        }
+
+        function submitClientBooking() {
+            const name = document.getElementById('client-name').value.trim();
+            const phone = document.getElementById('client-phone').value.trim();
+            const dateVal = document.getElementById('booking-date').value;
+            const hairColor = document.getElementById('client-hair-color').value;
+            const length = document.getElementById('client-length').value;
+            const notes = document.getElementById('client-notes').value.trim();
+            const includeJumbo = document.getElementById('include-jumbo').checked;
+            const service = appState.services.find(s => s.id === selectedServiceId);
+
+            if (!service) {
+                showToast('Por favor, selecione um estilo de trança.', 'error');
+                return;
+            }
+            if (!dateVal || !selectedTimeSlot) {
+                showToast('Selecione uma data e um horário disponível.', 'error');
+                return;
+            }
+            if (!name || !phone) {
+                showToast('Preencha seu nome e WhatsApp para confirmar.', 'error');
+                return;
+            }
+
+            const jumboCost = includeJumbo ? Number(appState.settings.jumboPrice) : 0;
+            const total = Number(service.price) + jumboCost;
+            const deposit = Number(((total * Number(appState.settings.depositPercent)) / 100).toFixed(2));
+            const remaining = Number((total - deposit).toFixed(2));
+
+            const newBooking = {
+                id: 'AG-' + Math.floor(1000 + Math.random() * 9000),
+                clientName: name,
+                clientPhone: phone,
+                serviceId: service.id,
+                serviceName: service.name,
+                date: dateVal,
+                time: selectedTimeSlot,
+                includeJumbo,
+                hairColor,
+                length,
+                notes,
+                totalPrice: total,
+                depositAmount: deposit,
+                remainingAmount: remaining,
+                paymentMethod: clientPaymentMethod,
+                status: 'Aguardando Sinal',
+                createdAt: new Date().toISOString()
+            };
+
+            appState.bookings.unshift(newBooking);
+            saveState();
+
+            // Limpa campos
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('client-notes').value = '';
+            renderAvailableSlots();
+
+            // Abre modal de comprovante e link para WhatsApp
+            openBookingReceiptModal(newBooking);
+            showToast('Pré-reserva realizada! Envie o comprovante no WhatsApp.', 'success');
+        }
+
+        function openBookingReceiptModal(booking) {
+            const modal = document.getElementById('receipt-modal');
+            document.getElementById('modal-receipt-title').textContent = 'Solicitação de Reserva';
+
+            const payLabel = booking.paymentMethod === 'pix' ? 'Pix (Chave Copiada)' : 'Cartão / Maquininha';
+
+            document.getElementById('modal-receipt-body').innerHTML = `
+                <p><strong>CÓDIGO:</strong> ${booking.id}</p>
+                <p><strong>CLIENTE:</strong> ${booking.clientName}</p>
+                <p><strong>SERVIÇO:</strong> ${booking.serviceName}</p>
+                <p><strong>DATA/HORA:</strong> ${formatDateBR(booking.date)} às ${booking.time}</p>
+                <p><strong>COR/TAMANHO:</strong> ${booking.hairColor} | ${booking.length}</p>
+                <p><strong>JUMBO STUDIO:</strong> ${booking.includeJumbo ? 'Sim' : 'Não'}</p>
+                <hr class="border-studio-sand my-2">
+                <p><strong>VALOR TOTAL:</strong> ${formatBRL(booking.totalPrice)}</p>
+                <p class="text-studio-terracotta font-bold"><strong>SINAL (${appState.settings.depositPercent}%):</strong> ${formatBRL(booking.depositAmount)} (${payLabel})</p>
+                <p><strong>RESTANTE NO DIA:</strong> ${formatBRL(booking.remainingAmount)}</p>
+            `;
+
+            const msg = `Olá SS Tranças Studio! ✨ Acabei de fazer meu agendamento:\n\n` +
+                `*Código:* ${booking.id}\n` +
+                `*Nome:* ${booking.clientName}\n` +
+                `*Trança:* ${booking.serviceName}\n` +
+                `*Data:* ${formatDateBR(booking.date)} às ${booking.time}\n` +
+                `*Cor:* ${booking.hairColor}\n` +
+                `*Sinal:* ${formatBRL(booking.depositAmount)} (${payLabel})\n\n` +
+                `Segue meu comprovante para confirmar o horário!`;
+
+            const waPhone = appState.settings.whatsapp.replace(/\D/g, '');
+            document.getElementById('modal-whatsapp-btn').href = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 4A. SUPORTE PWA (MANIFEST DINÂMICO, SERVICE WORKER & INSTALAÇÃO)
+        // =========================================================================
+        let deferredInstallPrompt = null;
+        let pwaManifestBlobUrl = null;
+        let pwaServiceWorkerBlobUrl = null;
+
+        function createPwaIconDataUrl() {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#1C1613"/><rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#C89D54" stroke-width="8" stroke-opacity="0.45"/><text x="256" y="305" font-family="Georgia, serif" font-size="195" font-weight="bold" text-anchor="middle" fill="#C89D54">SS</text></svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        function setupDynamicPwaManifest() {
+            try {
+                const iconUrl = createPwaIconDataUrl();
+                const manifestObj = {
+                    name: 'SS Tranças Studio — Agendamento & POS',
+                    short_name: 'SS Tranças',
+                    description: 'Agendamento online de tranças, cálculo de sinal, Pix, WhatsApp e maquininha POS integrada.',
+                    start_url: window.location.href,
+                    scope: './',
+                    display: 'standalone',
+                    orientation: 'portrait-primary',
+                    background_color: '#FAF7F2',
+                    theme_color: '#1C1613',
+                    icons: [
+                        { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                        { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                if (pwaManifestBlobUrl) URL.revokeObjectURL(pwaManifestBlobUrl);
+                pwaManifestBlobUrl = URL.createObjectURL(manifestBlob);
+
+                const linkEl = document.getElementById('pwa-manifest-link');
+                if (linkEl) linkEl.setAttribute('href', pwaManifestBlobUrl);
+            } catch (err) {
+                console.warn('Não foi possível configurar o manifest dinâmico:', err);
+            }
+        }
+
+        function registerInlineServiceWorker() {
+            const isHttpContext = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+            if (!isHttpContext || !('serviceWorker' in navigator)) {
+                return;
+            }
+
+            try {
+                const swCode = `
+                    const CACHE_NAME = 'ss-trancas-pwa-v1';
+                    self.addEventListener('install', event => {
+                        self.skipWaiting();
+                        event.waitUntil(
+                            caches.open(CACHE_NAME).then(cache => cache.addAll([self.registration.scope]).catch(() => {}))
+                        );
+                    });
+                    self.addEventListener('activate', event => {
+                        event.waitUntil(
+                            caches.keys().then(keys => Promise.all(
+                                keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+                            )).then(() => self.clients.claim())
+                        );
+                    });
+                    self.addEventListener('fetch', event => {
+                        if (event.request.method !== 'GET') return;
+                        event.respondWith(
+                            fetch(event.request).then(res => {
+                                const copy = res.clone();
+                                caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
+                                return res;
+                            }).catch(() => caches.match(event.request))
+                        );
+                    });
+                `;
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                if (pwaServiceWorkerBlobUrl) URL.revokeObjectURL(pwaServiceWorkerBlobUrl);
+                pwaServiceWorkerBlobUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(pwaServiceWorkerBlobUrl).catch(() => {});
+            } catch (err) {
+                console.warn('Service Worker não registrado neste ambiente:', err);
+            }
+        }
+
+        function isRunningAsStandaloneApp() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function updatePwaUiState() {
+            const badge = document.getElementById('pwa-status-badge');
+            const installBtnLabel = document.getElementById('btn-install-label');
+            const banner = document.getElementById('pwa-install-banner');
+            const bannerSubtext = document.getElementById('pwa-banner-subtext');
+            const modalInstallBtn = document.getElementById('modal-direct-install-btn');
+
+            if (!navigator.onLine) {
+                badge.textContent = 'Modo Offline';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30';
+            } else if (isRunningAsStandaloneApp()) {
+                badge.textContent = 'App Instalado';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/25 text-emerald-300 border border-emerald-400/40';
+            } else {
+                badge.textContent = 'PWA Pronto';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+            }
+
+            if (isRunningAsStandaloneApp()) {
+                installBtnLabel.textContent = 'Como Usar App';
+                banner.classList.add('hidden');
+            } else if (deferredInstallPrompt) {
+                installBtnLabel.textContent = 'Instalar App';
+                bannerSubtext.textContent = 'Instalação rápida disponível para este dispositivo com um toque.';
+                modalInstallBtn.classList.remove('hidden');
+            } else {
+                installBtnLabel.textContent = 'Instalar App';
+                bannerSubtext.textContent = 'Adicione à tela inicial no Android (Chrome) ou iPhone (Safari) para usar em tela cheia.';
+                modalInstallBtn.classList.add('hidden');
+            }
+        }
+
+        async function triggerNativeInstallPrompt() {
+            if (!deferredInstallPrompt) {
+                openInstallGuideModal();
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            const choiceResult = await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            updatePwaUiState();
+            if (choiceResult && choiceResult.outcome === 'accepted') {
+                closeInstallGuideModal();
+                showToast('SS Tranças Studio instalado na sua tela inicial!', 'success');
+            }
+        }
+
+        function triggerInstallOrGuide() {
+            if (deferredInstallPrompt) {
+                triggerNativeInstallPrompt();
+            } else {
+                openInstallGuideModal();
+            }
+        }
+
+        function openInstallGuideModal() {
+            updatePwaUiState();
+            document.getElementById('install-guide-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeInstallGuideModal() {
+            document.getElementById('install-guide-modal').classList.add('hidden');
+        }
+
+        function dismissInstallBanner() {
+            document.getElementById('pwa-install-banner').classList.add('hidden');
+        }
+
+        function exportBackupJson() {
+            try {
+                const payload = {
+                    exportedAt: new Date().toISOString(),
+                    studio: 'SS Tranças Studio',
+                    data: appState
+                };
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                const dateStamp = new Date().toISOString().split('T')[0];
+                link.href = url;
+                link.download = `ss-trancas-backup-${dateStamp}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('Backup JSON baixado com sucesso!', 'success');
+            } catch (err) {
+                showToast('Erro ao exportar backup JSON.', 'error');
+            }
+        }
+
+        function importBackupJson(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const candidate = parsed && parsed.data ? parsed.data : parsed;
+                    if (!candidate || !Array.isArray(candidate.services) || !Array.isArray(candidate.bookings) || !candidate.settings) {
+                        showToast('Arquivo JSON inválido para o SS Tranças Studio.', 'error');
+                        return;
+                    }
+                    appState = {
+                        settings: { ...defaultData.settings, ...candidate.settings },
+                        services: candidate.services,
+                        bookings: candidate.bookings,
+                        transactions: Array.isArray(candidate.transactions) ? candidate.transactions : []
+                    };
+                    saveState();
+                    renderAll();
+                    showToast('Backup restaurado com sucesso!', 'success');
+                } catch (err) {
+                    showToast('Não foi possível ler o arquivo JSON selecionado.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // =========================================================================
+        // 4. VISÃO DO STUDIO / ADMIN (AGENDA)
+        // =========================================================================
+        function renderAdminAgenda() {
+            const today = getRelativeDateStr(0);
+            const dateFilter = document.getElementById('filter-agenda-date').value;
+            const statusFilter = document.getElementById('filter-agenda-status').value;
+
+            // Estatísticas do topo
+            const todayCount = appState.bookings.filter(b => b.date === today && b.status !== 'Cancelado').length;
+            const confirmedCount = appState.bookings.filter(b => b.status === 'Confirmado').length;
+            const pendingCount = appState.bookings.filter(b => b.status === 'Aguardando Sinal').length;
+            const toReceive = appState.bookings
+                .filter(b => b.status === 'Confirmado' || b.status === 'Aguardando Sinal')
+                .reduce((acc, b) => acc + (b.status === 'Confirmado' ? b.remainingAmount : b.totalPrice), 0);
+
+            document.getElementById('stat-today-count').textContent = todayCount;
+            document.getElementById('stat-confirmed-count').textContent = confirmedCount;
+            document.getElementById('stat-pending-count').textContent = pendingCount;
+            document.getElementById('stat-to-receive').textContent = formatBRL(toReceive);
+
+            // Filtragem da lista
+            const filtered = appState.bookings.filter(b => {
+                const matchDate = !dateFilter || b.date === dateFilter;
+                const matchStatus = statusFilter === 'all' || b.status === statusFilter;
+                return matchDate && matchStatus;
+            });
+
+            const listEl = document.getElementById('admin-agenda-list');
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-sm text-studio-muted bg-studio-bg rounded-2xl">Nenhum agendamento encontrado para este filtro.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(b => {
+                const statusColors = {
+                    'Aguardando Sinal': 'bg-amber-100 text-amber-800 border-amber-200',
+                    'Confirmado': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                    'Concluído': 'bg-blue-100 text-blue-800 border-blue-200',
+                    'Cancelado': 'bg-rose-100 text-rose-800 border-rose-200'
+                };
+
+                return `
+                    <div class="p-4 rounded-2xl border border-studio-sand bg-studio-bg/60 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-mono font-bold text-studio-muted">${b.id}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusColors[b.status] || ''}">
+                                    ${b.status}
+                                </span>
+                                <span class="text-xs font-bold text-studio-terracotta">
+                                    📅 ${formatDateBR(b.date)} às ${b.time}
+                                </span>
+                            </div>
+                            <h4 class="font-bold text-base text-studio-dark">${b.clientName} <span class="text-xs font-normal text-studio-muted">(${b.clientPhone})</span></h4>
+                            <p class="text-xs text-studio-dark font-medium">${b.serviceName} • ${b.hairColor} • ${b.includeJumbo ? 'Com Jumbo' : 'Sem Jumbo'}</p>
+                            ${b.notes ? `<p class="text-[11px] text-studio-muted italic">Obs: "${b.notes}"</p>` : ''}
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 border-t md:border-t-0 pt-3 md:pt-0 border-studio-sand">
+                            <div class="text-left sm:text-right mr-2">
+                                <p class="text-xs text-studio-muted">Total: <strong class="text-studio-dark">${formatBRL(b.totalPrice)}</strong></p>
+                                <p class="text-xs text-emerald-700">Sinal: <strong>${formatBRL(b.depositAmount)}</strong></p>
+                                <p class="text-xs font-bold text-studio-terracotta">Restante: ${formatBRL(b.remainingAmount)}</p>
+                            </div>
+
+                            <div class="flex flex-wrap gap-1.5">
+                                ${b.status === 'Aguardando Sinal' ? `
+                                    <button onclick="confirmBookingDeposit('${b.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm">
+                                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                                        <span>Confirmar Sinal</span>
+                                    </button>
+                                ` : ''}
+
+                                ${(b.status === 'Confirmado' || b.status === 'Aguardando Sinal') ? `
+                                    <button onclick="sendBookingToPos('${b.id}')" class="px-3 py-2 rounded-xl bg-studio-dark hover:bg-studio-terracotta text-white text-xs font-bold flex items-center gap-1 shadow-sm">
+                                        <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+                                        <span>Cobrar na Máquina</span>
+                                    </button>
+                                    <button onclick="cancelBooking('${b.id}')" class="px-2.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold" title="Cancelar">
+                                        ✕
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function confirmBookingDeposit(bookingId) {
+            const booking = appState.bookings.find(b => b.id === bookingId);
+            if (!booking) return;
+
+            booking.status = 'Confirmado';
+
+            // Registra entrada do sinal no financeiro
+            appState.transactions.unshift({
+                id: 'TX-' + Math.floor(100 + Math.random() * 900),
+                date: new Date().toLocaleString('pt-BR'),
+                description: `Sinal Reserva - ${booking.clientName} (${booking.serviceName})`,
+                method: booking.paymentMethod === 'pix' ? 'Pix' : 'Cartão (Link)',
+                grossAmount: booking.depositAmount,
+                netAmount: booking.depositAmount
+            });
+
+            saveState();
+            renderAdminAgenda();
+            showToast(`Sinal de ${formatBRL(booking.depositAmount)} confirmado para ${booking.clientName}!`, 'success');
+        }
+
+        function cancelBooking(bookingId) {
+            const booking = appState.bookings.find(b => b.id === bookingId);
+            if (!booking) return;
+            booking.status = 'Cancelado';
+            saveState();
+            renderAdminAgenda();
+            showToast('Agendamento cancelado e horário liberado na agenda.', 'info');
+        }
+
+        function sendBookingToPos(bookingId) {
+            switchAdminTab('pos');
+            const select = document.getElementById('pos-booking-select');
+            select.value = bookingId;
+            onPosBookingSelect();
+            showToast('Agendamento carregado na maquininha!', 'info');
+        }
+
+        // =========================================================================
+        // 5. TERMINAL DE PAGAMENTO / MAQUININHA POS (PDV)
+        // =========================================================================
+        function updatePosMachineDisplay() {
+            const model = document.getElementById('pos-terminal-model').value;
+            document.getElementById('machine-brand-header').textContent = `${model.split(' ').slice(0, 2).join(' ')} • SS Studio`;
+        }
+
+        function populatePosBookings() {
+            const select = document.getElementById('pos-booking-select');
+            const activeBookings = appState.bookings.filter(b => b.status === 'Confirmado' || b.status === 'Aguardando Sinal');
+
+            select.innerHTML = `<option value="">-- Venda Avulsa / Sem Agendamento --</option>` +
+                activeBookings.map(b => {
+                    const valueToCharge = b.status === 'Confirmado' ? b.remainingAmount : b.totalPrice;
+                    const labelExtra = b.status === 'Confirmado' ? `Restante: ${formatBRL(valueToCharge)}` : `Total s/ sinal: ${formatBRL(valueToCharge)}`;
+                    return `<option value="${b.id}">${b.clientName} - ${b.serviceName} (${labelExtra})</option>`;
+                }).join('');
+        }
+
+        function onPosBookingSelect() {
+            const bookingId = document.getElementById('pos-booking-select').value;
+            const infoBox = document.getElementById('pos-booking-info');
+
+            if (!bookingId) {
+                infoBox.classList.add('hidden');
+                document.getElementById('pos-amount').value = '';
+                document.getElementById('pos-description').value = '';
+                calculatePosInstallments();
+                return;
+            }
+
+            const booking = appState.bookings.find(b => b.id === bookingId);
+            if (!booking) return;
+
+            const alreadyPaid = booking.status === 'Confirmado' ? booking.depositAmount : 0;
+            const amountToCharge = booking.status === 'Confirmado' ? booking.remainingAmount : booking.totalPrice;
+
+            infoBox.classList.remove('hidden');
+            document.getElementById('pos-info-client').textContent = `${booking.clientName} (${booking.serviceName})`;
+            document.getElementById('pos-info-total').textContent = formatBRL(booking.totalPrice);
+            document.getElementById('pos-info-deposit').textContent = formatBRL(alreadyPaid);
+
+            document.getElementById('pos-amount').value = amountToCharge.toFixed(2);
+            document.getElementById('pos-description').value = `Atendimento ${booking.serviceName} - ${booking.clientName}`;
+            calculatePosInstallments();
+        }
+
+        function setPosMethod(method) {
+            posMethod = method;
+            const methods = ['credit', 'debit', 'pix_pos'];
+            methods.forEach(m => {
+                const btn = document.getElementById(`pos-method-${m}`);
+                if (m === method) {
+                    btn.className = 'p-3 rounded-xl border-2 border-studio-terracotta bg-studio-terracotta/10 font-bold text-xs sm:text-sm text-studio-terracotta flex flex-col items-center gap-1';
+                } else {
+                    btn.className = 'p-3 rounded-xl border border-studio-sand bg-studio-bg font-bold text-xs sm:text-sm text-studio-dark flex flex-col items-center gap-1 hover:border-studio-gold';
+                }
+            });
+
+            const instBox = document.getElementById('pos-installments-box');
+            if (method === 'credit') {
+                instBox.classList.remove('hidden');
+            } else {
+                instBox.classList.add('hidden');
+            }
+            calculatePosInstallments();
+        }
+
+        function calculatePosInstallments() {
+            const baseAmount = parseFloat(document.getElementById('pos-amount').value) || 0;
+            const passFee = document.getElementById('pos-pass-fee').checked;
+            const instSelect = document.getElementById('pos-installments');
+            const currentInst = parseInt(instSelect.value) || 1;
+
+            // Atualiza tela idle da maquininha
+            document.getElementById('machine-idle-amount').textContent = formatBRL(baseAmount);
+
+            if (posMethod !== 'credit') return;
+
+            const baseCreditFee = Number(appState.settings.creditFee);
+            let optionsHtml = '';
+
+            for (let i = 1; i <= 12; i++) {
+                // Taxa progressiva simulada realista (ex: 3.19% em 1x + 1.15% por parcela adicional)
+                const feePct = i === 1 ? baseCreditFee : Number((baseCreditFee + (i - 1) * 1.15).toFixed(2));
+                const totalCharged = passFee ? baseAmount / (1 - feePct / 100) : baseAmount;
+                const installmentVal = totalCharged / i;
+
+                optionsHtml += `<option value="${i}" ${i === currentInst ? 'selected' : ''}>${i}x de ${formatBRL(installmentVal)} ${passFee && i > 1 ? '(com repasse)' : 'sem juros'} — Total: ${formatBRL(totalCharged)}</option>`;
+            }
+
+            instSelect.innerHTML = optionsHtml;
+
+            // Atualiza resumo líquido do Studio
+            const selectedInst = parseInt(instSelect.value) || 1;
+            const activeFeePct = selectedInst === 1 ? baseCreditFee : Number((baseCreditFee + (selectedInst - 1) * 1.15).toFixed(2));
+            const totalCharged = passFee ? baseAmount / (1 - activeFeePct / 100) : baseAmount;
+            const feeValue = totalCharged * (activeFeePct / 100);
+            const netValue = totalCharged - feeValue;
+
+            document.getElementById('pos-fee-percent-label').textContent = activeFeePct.toFixed(2);
+            document.getElementById('pos-fee-amount').textContent = formatBRL(feeValue);
+            document.getElementById('pos-net-amount').textContent = formatBRL(netValue);
+            document.getElementById('machine-idle-amount').textContent = formatBRL(totalCharged);
+        }
+
+        function startPosTransaction() {
+            const baseAmount = parseFloat(document.getElementById('pos-amount').value) || 0;
+            if (baseAmount <= 0) {
+                showToast('Informe um valor válido para cobrar na maquininha.', 'error');
+                return;
+            }
+
+            let finalChargeAmount = baseAmount;
+            let methodText = '';
+
+            if (posMethod === 'credit') {
+                const inst = parseInt(document.getElementById('pos-installments').value) || 1;
+                const passFee = document.getElementById('pos-pass-fee').checked;
+                const baseCreditFee = Number(appState.settings.creditFee);
+                const feePct = inst === 1 ? baseCreditFee : Number((baseCreditFee + (inst - 1) * 1.15).toFixed(2));
+                finalChargeAmount = passFee ? baseAmount / (1 - feePct / 100) : baseAmount;
+                methodText = `CRÉDITO • ${inst}X`;
+            } else if (posMethod === 'debit') {
+                methodText = 'DÉBITO À VISTA';
+            } else {
+                methodText = 'PIX NA MAQUININHA';
+            }
+
+            document.getElementById('machine-wait-method').textContent = methodText;
+            document.getElementById('machine-wait-amount').textContent = formatBRL(finalChargeAmount);
+
+            setMachineScreenState('waiting');
+            showToast('Cobrança enviada! Aguardando cartão na maquininha...', 'info');
+        }
+
+        function simulateCardTap() {
+            const waitingEl = document.getElementById('pos-state-waiting');
+            if (waitingEl.classList.contains('hidden')) return;
+
+            setMachineScreenState('processing');
+
+            setTimeout(() => {
+                finalizePosApproval();
+            }, 1400);
+        }
+
+        function finalizePosApproval() {
+            const baseAmount = parseFloat(document.getElementById('pos-amount').value) || 0;
+            const desc = document.getElementById('pos-description').value.trim() || 'Atendimento Avulso no Studio';
+            const bookingId = document.getElementById('pos-booking-select').value;
+            const machineModel = document.getElementById('pos-terminal-model').value;
+
+            let gross = baseAmount;
+            let net = baseAmount;
+            let methodLabel = '';
+
+            if (posMethod === 'credit') {
+                const inst = parseInt(document.getElementById('pos-installments').value) || 1;
+                const passFee = document.getElementById('pos-pass-fee').checked;
+                const baseCreditFee = Number(appState.settings.creditFee);
+                const feePct = inst === 1 ? baseCreditFee : Number((baseCreditFee + (inst - 1) * 1.15).toFixed(2));
+                gross = passFee ? baseAmount / (1 - feePct / 100) : baseAmount;
+                net = gross * (1 - feePct / 100);
+                methodLabel = `Maquininha (Crédito ${inst}x)`;
+            } else if (posMethod === 'debit') {
+                const debitFee = Number(appState.settings.debitFee);
+                net = gross * (1 - debitFee / 100);
+                methodLabel = 'Maquininha (Débito)';
+            } else {
+                methodLabel = 'Maquininha (Pix QR)';
+            }
+
+            const nsu = Math.floor(100000 + Math.random() * 900000);
+            const authCode = Math.floor(1000 + Math.random() * 9000);
+
+            // Salva transação no histórico financeiro
+            const tx = {
+                id: 'TX-' + Math.floor(100 + Math.random() * 900),
+                date: new Date().toLocaleString('pt-BR'),
+                description: desc,
+                method: methodLabel,
+                grossAmount: Number(gross.toFixed(2)),
+                netAmount: Number(net.toFixed(2))
+            };
+            appState.transactions.unshift(tx);
+
+            // Se estava vinculado a um agendamento, marca como Concluído
+            if (bookingId) {
+                const b = appState.bookings.find(item => item.id === bookingId);
+                if (b) {
+                    b.status = 'Concluído';
+                    b.remainingAmount = 0;
+                }
+            }
+
+            saveState();
+            populatePosBookings();
+
+            currentPosReceiptData = {
+                ...tx,
+                machineModel,
+                nsu,
+                authCode
+            };
+
+            document.getElementById('machine-receipt-info').textContent = `NSU: ${nsu} • AUT: ${authCode}`;
+            setMachineScreenState('approved');
+            showToast('Pagamento Aprovado na Maquininha!', 'success');
+        }
+
+        function setMachineScreenState(state) {
+            ['idle', 'waiting', 'processing', 'approved'].forEach(s => {
+                const el = document.getElementById(`pos-state-${s}`);
+                if (s === state) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+        }
+
+        function resetPosMachine() {
+            setMachineScreenState('idle');
+            document.getElementById('pos-booking-select').value = '';
+            document.getElementById('pos-booking-info').classList.add('hidden');
+            document.getElementById('pos-amount').value = '';
+            document.getElementById('pos-description').value = '';
+            calculatePosInstallments();
+        }
+
+        function showReceiptModal() {
+            if (!currentPosReceiptData) return;
+            const r = currentPosReceiptData;
+            document.getElementById('modal-receipt-title').textContent = 'Comprovante Maquininha';
+            document.getElementById('modal-receipt-body').innerHTML = `
+                <p class="text-center font-bold">VIA DO CLIENTE • APROVADA</p>
+                <hr class="border-studio-sand my-2">
+                <p><strong>ESTABELECIMENTO:</strong> SS Tranças Studio</p>
+                <p><strong>TERMINAL:</strong> ${r.machineModel}</p>
+                <p><strong>DATA/HORA:</strong> ${r.date}</p>
+                <p><strong>NSU / AUT:</strong> ${r.nsu} / ${r.authCode}</p>
+                <p><strong>MODALIDADE:</strong> ${r.method}</p>
+                <p><strong>REFERÊNCIA:</strong> ${r.description}</p>
+                <hr class="border-studio-sand my-2">
+                <p class="text-sm font-bold text-emerald-700">VALOR PAGO: ${formatBRL(r.grossAmount)}</p>
+            `;
+
+            const msg = `Comprovante *SS Tranças Studio* ✨\n\n` +
+                `*Status:* Pagamento Aprovado ✅\n` +
+                `*Valor:* ${formatBRL(r.grossAmount)}\n` +
+                `*Forma:* ${r.method}\n` +
+                `*Ref:* ${r.description}\n` +
+                `*NSU:* ${r.nsu} | *Data:* ${r.date}\n\n` +
+                `Obrigada pela preferência! 💛`;
+
+            document.getElementById('modal-whatsapp-btn').href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            document.getElementById('receipt-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 6. FINANCEIRO & CONFIGURAÇÕES
+        // =========================================================================
+        function renderFinanceDashboard() {
+            const totalNet = appState.transactions.reduce((sum, t) => sum + Number(t.netAmount), 0);
+            const pixTotal = appState.transactions
+                .filter(t => t.method.toLowerCase().includes('pix'))
+                .reduce((sum, t) => sum + Number(t.netAmount), 0);
+            const posTotal = appState.transactions
+                .filter(t => t.method.toLowerCase().includes('maquininha'))
+                .reduce((sum, t) => sum + Number(t.netAmount), 0);
+            const pendingTotal = appState.bookings
+                .filter(b => b.status === 'Confirmado' || b.status === 'Aguardando Sinal')
+                .reduce((sum, b) => sum + (b.status === 'Confirmado' ? b.remainingAmount : b.totalPrice), 0);
+
+            document.getElementById('fin-total-received').textContent = formatBRL(totalNet);
+            document.getElementById('fin-pix-total').textContent = formatBRL(pixTotal);
+            document.getElementById('fin-pos-total').textContent = formatBRL(posTotal);
+            document.getElementById('fin-pending-total').textContent = formatBRL(pendingTotal);
+
+            const tbody = document.getElementById('finance-transactions-list');
+            tbody.innerHTML = appState.transactions.map(t => `
+                <tr class="hover:bg-studio-bg/60">
+                    <td class="py-3 px-2 text-xs text-studio-muted whitespace-nowrap">${t.date}</td>
+                    <td class="py-3 px-2 font-medium text-studio-dark">${t.description}</td>
+                    <td class="py-3 px-2">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-studio-sand text-studio-dark">
+                            ${t.method}
+                        </span>
+                    </td>
+                    <td class="py-3 px-2 text-studio-muted">${formatBRL(t.grossAmount)}</td>
+                    <td class="py-3 px-2 font-bold text-emerald-700">${formatBRL(t.netAmount)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderSettingsForm() {
+            const s = appState.settings;
+            document.getElementById('cfg-pix-key').value = s.pixKey;
+            document.getElementById('cfg-whatsapp').value = s.whatsapp;
+            document.getElementById('cfg-deposit-percent').value = s.depositPercent;
+            document.getElementById('cfg-jumbo-price').value = s.jumboPrice;
+            document.getElementById('cfg-debit-fee').value = s.debitFee;
+            document.getElementById('cfg-credit-fee').value = s.creditFee;
+            document.getElementById('cfg-weekday-slots').value = s.weekdaySlots.join(', ');
+            document.getElementById('cfg-saturday-slots').value = s.saturdaySlots.join(', ');
+
+            const srvList = document.getElementById('settings-services-list');
+            srvList.innerHTML = appState.services.map(srv => `
+                <div class="p-3 rounded-2xl bg-studio-bg border border-studio-sand flex items-center justify-between gap-2">
+                    <div>
+                        <p class="font-bold text-sm text-studio-dark">${srv.name}</p>
+                        <p class="text-xs text-studio-muted">${formatBRL(srv.price)} • Duração: ${srv.duration}</p>
+                    </div>
+                    <button onclick="removeService('${srv.id}')" class="p-2 text-rose-600 hover:bg-rose-100 rounded-xl text-xs font-bold" title="Remover">
+                        Remover
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function saveStudioSettings() {
+            appState.settings.pixKey = document.getElementById('cfg-pix-key').value.trim();
+            appState.settings.whatsapp = document.getElementById('cfg-whatsapp').value.trim();
+            appState.settings.depositPercent = Number(document.getElementById('cfg-deposit-percent').value) || 30;
+            appState.settings.jumboPrice = Number(document.getElementById('cfg-jumbo-price').value) || 45;
+            appState.settings.debitFee = Number(document.getElementById('cfg-debit-fee').value) || 1.49;
+            appState.settings.creditFee = Number(document.getElementById('cfg-credit-fee').value) || 3.19;
+
+            appState.settings.weekdaySlots = document.getElementById('cfg-weekday-slots').value
+                .split(',').map(s => s.trim()).filter(Boolean);
+            appState.settings.saturdaySlots = document.getElementById('cfg-saturday-slots').value
+                .split(',').map(s => s.trim()).filter(Boolean);
+
+            saveState();
+            renderAll();
+            showToast('Configurações do Studio salvas com sucesso!', 'success');
+        }
+
+        function addNewService() {
+            const name = document.getElementById('new-srv-name').value.trim();
+            const price = parseFloat(document.getElementById('new-srv-price').value);
+            const duration = document.getElementById('new-srv-duration').value.trim() || '4h';
+
+            if (!name || isNaN(price) || price <= 0) {
+                showToast('Preencha o nome e um preço válido para o serviço.', 'error');
+                return;
+            }
+
+            appState.services.push({
+                id: 'srv-' + Date.now(),
+                name,
+                price,
+                duration,
+                desc: 'Estilo personalizado do SS Tranças Studio.'
+            });
+
+            document.getElementById('new-srv-name').value = '';
+            document.getElementById('new-srv-price').value = '';
+            document.getElementById('new-srv-duration').value = '';
+
+            saveState();
+            renderSettingsForm();
+            renderClientServices();
+            showToast('Novo estilo adicionado ao catálogo!', 'success');
+        }
+
+        function removeService(id) {
+            if (appState.services.length <= 1) {
+                showToast('É necessário manter pelo menos 1 serviço no catálogo.', 'error');
+                return;
+            }
+            appState.services = appState.services.filter(s => s.id !== id);
+            if (selectedServiceId === id) {
+                selectedServiceId = appState.services[0].id;
+            }
+            saveState();
+            renderSettingsForm();
+            renderClientServices();
+            showToast('Serviço removido do catálogo.', 'info');
+        }
+
+        function renderAll() {
+            renderClientServices();
+            renderAvailableSlots();
+            updateBookingSummary();
+            renderAdminAgenda();
+            populatePosBookings();
+            calculatePosInstallments();
+            renderFinanceDashboard();
+            renderSettingsForm();
+            lucide.createIcons();
+        }
+
+        // Inicialização ao carregar a página
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('booking-date').value = getRelativeDateStr(0);
+            setupDynamicPwaManifest();
+            registerInlineServiceWorker();
+            updatePwaUiState();
+            renderAll();
+        });
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            updatePwaUiState();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            updatePwaUiState();
+            showToast('Aplicativo SS Tranças Studio instalado!', 'success');
+        });
+
+        window.addEventListener('online', updatePwaUiState);
+        window.addEventListener('offline', updatePwaUiState);
+    </script>
+</body>
+</html>

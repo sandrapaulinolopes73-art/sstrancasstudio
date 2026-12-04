@@ -83,7 +83,7 @@
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
                         <span>Agendar Horário</span>
                     </button>
-                    <button onclick="switchMainView('admin')" id="btn-view-admin" class="flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-stone-300 hover:text-white">
+                    <button onclick="switchMainView('admin')" id="btn-view-admin" class="hidden flex-1 sm:flex-initial px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-stone-300 hover:text-white">
                         <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
                         <span>Painel Studio & POS</span>
                     </button>
@@ -421,7 +421,7 @@
                             <button onclick="document.getElementById('filter-agenda-date').value=''; renderAdminAgenda();" class="px-3 py-2 rounded-xl bg-studio-sand text-xs font-semibold hover:bg-studio-gold/30">
                                 Ver Todos
                             </button>
-                            <select id="filter-agenda-status" onchange="renderAdminAgenda()" class="p-2 rounded-xl border border-studio-sand text-xs font-medium bg-studio-bg">
+                          -xs font-medium bg-studio-bg">  <select id="filter-agenda-status" onchange="renderAdminAgenda()" class="p-2 rounded-xl border border-studio-sand text
                                 <option value="all">Todos os Status</option>
                                 <option value="Aguardando Sinal">Aguardando Sinal</option>
                                 <option value="Confirmado">Confirmado</option>
@@ -2118,6 +2118,82 @@
 
         window.addEventListener('online', updatePwaUiState);
         window.addEventListener('offline', updatePwaUiState);
+const URL_GOOGLE_AGENDA = "https://script.google.com/macros/s/AKfycbzlWr0U1uYgM27BG9HvPUET2H9vkhNyJ0Ix1THNGsbvBLCFwE89ZY9qrCjTxq_63prDOQ/exec";
+
+function calcularInicioFimISO(dataStr, slotStr, servicoObj) {
+    const matchInicio = String(slotStr || "").match(/(\d{1,2}):(\d{2})/);
+    const horaInicio = matchInicio ? String(matchInicio[1]).padStart(2, "0") : "08";
+    const minInicio = matchInicio ? matchInicio[2] : "00";
+
+    const inicioISO = `${dataStr}T${horaInicio}:${minInicio}:00`;
+
+    const matchDur = String(servicoObj?.duration || "").match(/(\d+)(?:h)?(?:\s*(\d+))?/i);
+    const horasDuracao = matchDur ? parseInt(matchDur[1], 10) : 6;
+    const minDuracao = matchDur && matchDur[2] ? parseInt(matchDur[2], 10) : 0;
+
+    const totalMinutos = (parseInt(horaInicio, 10) * 60 + parseInt(minInicio, 10)) + (horasDuracao * 60 + minDuracao);
+    const horaFim = String(Math.floor(totalMinutos / 60) % 24).padStart(2, "0");
+    const minFim = String(totalMinutos % 60).padStart(2, "0");
+
+    const fimISO = `${dataStr}T${horaFim}:${minFim}:00`;
+    return { inicioISO, fimISO };
+}
+
+function enviarParaGoogleAgenda(slotEscolhido) {
+    const cliente = document.getElementById("client-name")?.value.trim() || "";
+    const telefone = document.getElementById("client-phone")?.value.trim() || "";
+    const dataVal = document.getElementById("booking-date")?.value || "";
+    const hairColor = document.getElementById("client-hair-color")?.value || "";
+    const length = document.getElementById("client-length")?.value || "";
+    const notes = document.getElementById("client-notes")?.value.trim() || "";
+    const includeJumbo = document.getElementById("include-jumbo")?.checked || false;
+
+    const servicoObj = (typeof selectedServiceId !== "undefined" && typeof appState !== "undefined")
+        ? appState.services.find(s => s.id === selectedServiceId)
+        : null;
+
+    const servico = servicoObj?.name || document.getElementById("summary-service-name")?.textContent.trim() || "Tranças";
+    const slot = slotEscolhido || document.getElementById("summary-datetime")?.textContent || "08:00";
+    const { inicioISO, fimISO } = calcularInicioFimISO(dataVal, slot, servicoObj);
+
+    const obs = [
+        hairColor ? `Cor: ${hairColor}` : "",
+        length ? `Comprimento: ${length}` : "",
+        `Jumbo do Studio: ${includeJumbo ? "Sim" : "Não"}`,
+        notes ? `Obs: ${notes}` : ""
+    ].filter(Boolean).join(" | ");
+
+    const payload = { cliente, telefone, servico, inicio: inicioISO, fim: fimISO, obs };
+
+    fetch(URL_GOOGLE_AGENDA, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(() => {
+        console.log("Agendamento enviado para o Google Agenda:", payload);
+    })
+    .catch((erro) => {
+        console.error("Erro ao enviar para o Google Agenda:", erro);
+    });
+   (function mostrarPainelSoNoMeuLink() {
+    const params = new URLSearchParams(window.location.search);
+    const btnAdmin = document.getElementById("btn-view-admin");
+
+    if (params.get("admin") === "ss2026") {
+        if (btnAdmin) btnAdmin.classList.remove("hidden");
+    } else {
+        if (btnAdmin) btnAdmin.remove();
+    }
+})();
+
+
+}
+
+
     </script>
 </body>
 </html>

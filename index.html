@@ -2139,56 +2139,55 @@ function calcularInicioFimISO(dataStr, slotStr, servicoObj) {
     return { inicioISO, fimISO };
 }
 
-function enviarParaGoogleAgenda(slotEscolhido) {
-    const cliente = document.getElementById("client-name")?.value.trim() || "";
-    const telefone = document.getElementById("client-phone")?.value.trim() || "";
-    const dataVal = document.getElementById("booking-date")?.value || "";
-    const hairColor = document.getElementById("client-hair-color")?.value || "";
-    const length = document.getElementById("client-length")?.value || "";
-    const notes = document.getElementById("client-notes")?.value.trim() || "";
-    const includeJumbo = document.getElementById("include-jumbo")?.checked || false;
+function enviarParaGoogleAgenda(booking) {
+    const servicoObj = appState.services.find(
+        s => s.id === booking.serviceId
+    );
 
-    const servicoObj = (typeof selectedServiceId !== "undefined" && typeof appState !== "undefined")
-        ? appState.services.find(s => s.id === selectedServiceId)
-        : null;
+    if (!servicoObj) {
+        console.error("Serviço não encontrado.");
+        return Promise.reject(new Error("Serviço não encontrado."));
+    }
 
-    const servico = servicoObj?.name || document.getElementById("summary-service-name")?.textContent.trim() || "Tranças";
-    const slot = slotEscolhido || document.getElementById("summary-datetime")?.textContent || "08:00";
-    const { inicioISO, fimISO } = calcularInicioFimISO(dataVal, slot, servicoObj);
+    const { inicioISO, fimISO } = calcularInicioFimISO(
+        booking.date,
+        booking.time,
+        servicoObj
+    );
 
     const obs = [
-        hairColor ? `Cor: ${hairColor}` : "",
-        length ? `Comprimento: ${length}` : "",
-        `Jumbo do Studio: ${includeJumbo ? "Sim" : "Não"}`,
-        notes ? `Obs: ${notes}` : ""
-    ].filter(Boolean).join(" | ");
+        `Cor: ${booking.hairColor || ""}`,
+        `Comprimento: ${booking.length || ""}`,
+        `Jumbo do Studio: ${booking.includeJumbo ? "Sim" : "Não"}`,
+        `Observações: ${booking.notes || ""}`
+    ].join(" | ");
 
-    const payload = { cliente, telefone, servico, inicio: inicioISO, fim: fimISO, obs };
+    const payload = {
+        cliente: booking.clientName,
+        telefone: booking.clientPhone,
+        servico: booking.serviceName,
+        inicio: inicioISO,
+        fim: fimISO,
+        obs: obs
+    };
 
-    fetch(URL_GOOGLE_AGENDA, {
+    console.log("Enviando agendamento:", payload);
+
+    return fetch(URL_GOOGLE_AGENDA, {
         method: "POST",
         mode: "no-cors",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "text/plain;charset=utf-8"
         },
         body: JSON.stringify(payload)
     })
     .then(() => {
-        console.log("Agendamento enviado para o Google Agenda:", payload);
+        console.log("Solicitação enviada ao Google Agenda.");
     })
     .catch((erro) => {
-        console.error("Erro ao enviar para o Google Agenda:", erro);
+        console.error("Erro ao enviar ao Google Agenda:", erro);
     });
-   (function mostrarPainelSoNoMeuLink() {
-    const params = new URLSearchParams(window.location.search);
-    const btnAdmin = document.getElementById("btn-view-admin");
-
-    if (params.get("admin") === "ss2026") {
-        if (btnAdmin) btnAdmin.classList.remove("hidden");
-    } else {
-        if (btnAdmin) btnAdmin.remove();
-    }
-})();
+}
 
 
 }

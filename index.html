@@ -1060,9 +1060,40 @@
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 300);
             }, 3500);
-        }
+        }        async function switchMainView(view) {
+            if (view === 'admin') {
+                try {
+                    const { data: sessionData, error: sessionError } =
+                        await supabaseClient.auth.getSession();
 
-        function switchMainView(view) {
+                    if (sessionError) {
+                        alert('Não foi possível verificar o acesso.');
+                        return;
+                    }
+
+                    if (!sessionData.session) {
+                        const senha = window.prompt('Digite sua senha de administradora:');
+
+                        if (!senha) return;
+
+                        const { error: loginError } =
+                            await supabaseClient.auth.signInWithPassword({
+                                email: 'sandrapaulinolopes73@gmail.com',
+                                password: senha
+                            });
+
+                        if (loginError) {
+                            alert('Senha incorreta ou erro no acesso. Tente novamente.');
+                            return;
+                        }
+                    }
+                } catch (erro) {
+                    console.error('Erro de autenticação:', erro);
+                    alert('Não foi possível validar seu acesso.');
+                    return;
+                }
+            }
+
             const clientSec = document.getElementById('view-client');
             const adminSec = document.getElementById('view-admin');
             const btnClient = document.getElementById('btn-view-client');
@@ -1086,6 +1117,7 @@
                 renderFinanceDashboard();
                 renderSettingsForm();
             }
+
             lucide.createIcons();
         }
 

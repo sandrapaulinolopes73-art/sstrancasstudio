@@ -906,71 +906,15 @@
             d.setDate(d.getDate() + offsetDays);
             return d.toISOString().split('T')[0];
         }
+function initDemoRecords(state) {
+    state.bookings = (state.bookings || []).filter(
+        booking => !['AG-1041', 'AG-1042', 'AG-1043'].includes(booking.id)
+    );
 
-        function initDemoRecords(state) {
-            const today = getRelativeDateStr(0);
-            const tomorrow = getRelativeDateStr(1);
-
-            state.bookings = [
-                {
-                    id: 'AG-1041',
-                    clientName: 'Mariana Oliveira',
-                    clientPhone: '(21) 98842-1120',
-                    serviceId: 'srv2',
-                    serviceName: 'Knotless Braids (Sem Nó)',
-                    date: today,
-                    time: '08:00',
-                    includeJumbo: true,
-                    hairColor: 'Castanho Chocolate (Cor 4)',
-                    length: 'Cintura',
-                    notes: 'Pontas finas',
-                    totalPrice: 385,
-                    depositAmount: 115.50,
-                    remainingAmount: 269.50,
-                    paymentMethod: 'pix',
-                    status: 'Confirmado',
-                    createdAt: new Date().toISOString()
-                },
-                {
-                    id: 'AG-1042',
-                    clientName: 'Beatriz Costa',
-                    clientPhone: '(21) 97611-4409',
-                    serviceId: 'srv3',
-                    serviceName: 'Gypsy / Boho Braids',
-                    date: today,
-                    time: '14:00',
-                    includeJumbo: true,
-                    hairColor: 'Preto Natural (Cor 1 / 1B)',
-                    length: 'Meio das costas (Padrão)',
-                    notes: '',
-                    totalPrice: 425,
-                    depositAmount: 127.50,
-                    remainingAmount: 297.50,
-                    paymentMethod: 'pix',
-                    status: 'Aguardando Sinal',
-                    createdAt: new Date().toISOString()
-                },
-                {
-                    id: 'AG-1043',
-                    clientName: 'Juliana Mendes',
-                    clientPhone: '(21) 99123-8877',
-                    serviceId: 'srv4',
-                    serviceName: 'Fulani Braids',
-                    date: tomorrow,
-                    time: '08:00',
-                    includeJumbo: false,
-                    hairColor: 'Mel / Loiro Dourado (Cor 27)',
-                    length: 'Meio das costas (Padrão)',
-                    notes: 'Cliente levará 2 pacotes de jumbo',
-                    totalPrice: 260,
-                    depositAmount: 78.00,
-                    remainingAmount: 182.00,
-                    paymentMethod: 'card_link',
-                    status: 'Confirmado',
-                    createdAt: new Date().toISOString()
-                }
-            ];
-
+    state.transactions = (state.transactions || []).filter(
+        transaction => !['TX-901', 'TX-902'].includes(transaction.id)
+    );
+}
             state.transactions = [
                 {
                     id: 'TX-901',

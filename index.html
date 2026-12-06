@@ -915,28 +915,8 @@ function initDemoRecords(state) {
         transaction => !['TX-901', 'TX-902'].includes(transaction.id)
     );
 }
-            state.transactions = [
-                {
-                    id: 'TX-901',
-                    date: new Date().toLocaleString('pt-BR'),
-                    description: 'Sinal Reserva - Mariana Oliveira (Knotless Braids)',
-                    method: 'Pix',
-                    grossAmount: 115.50,
-                    netAmount: 115.50
-                },
-                {
-                    id: 'TX-902',
-                    date: new Date().toLocaleString('pt-BR'),
-                    description: 'Sinal Reserva - Juliana Mendes (Fulani Braids)',
-                    method: 'Maquininha (Crédito 1x)',
-                    grossAmount: 78.00,
-                    netAmount: 75.51
-                }
-            ];
-        }
 
-        let appState = loadState();
-
+let appState = loadState();
               function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);

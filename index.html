@@ -937,18 +937,30 @@ function initDemoRecords(state) {
 
         let appState = loadState();
 
-        function loadState() {
+              function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
+
                 if (raw) {
-                    return JSON.parse(raw);
+                    const saved = JSON.parse(raw);
+
+                    initDemoRecords(saved);
+
+                    localStorage.setItem(
+                        STORAGE_KEY,
+                        JSON.stringify(saved)
+                    );
+
+                    return saved;
                 }
             } catch (e) {
                 console.error('Erro ao ler localStorage:', e);
             }
+
             const fresh = JSON.parse(JSON.stringify(defaultData));
             initDemoRecords(fresh);
             saveState(fresh);
+
             return fresh;
         }
 

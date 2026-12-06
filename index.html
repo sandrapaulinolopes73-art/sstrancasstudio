@@ -871,6 +871,10 @@
         // 1. DADOS INICIAIS E ESTADO GLOBAL (PERSISTÊNCIA COM LOCALSTORAGE)
         // =========================================================================
         const STORAGE_KEY = 'ss_trancas_studio_v2';
+        const supabaseClient = window.supabase.createClient(
+    'https://zpsizaninogyrtxaxyul.supabase.co',
+    'sb_publishable_k8tezIUUPmmOUh3m5vpsEQ_-9XRUcrU'
+);
 
         const defaultData = {
             settings: {

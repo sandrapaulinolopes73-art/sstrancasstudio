@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+    
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1C1613">
@@ -868,6 +871,10 @@
         // 1. DADOS INICIAIS E ESTADO GLOBAL (PERSISTÊNCIA COM LOCALSTORAGE)
         // =========================================================================
         const STORAGE_KEY = 'ss_trancas_studio_v2';
+        const supabaseClient = window.supabase.createClient(
+    'https://zpsizaninogyrtxaxyul.supabase.co',
+    'sb_publishable_k8tezIUUPmmOUh3m5vpsEQ_-9XRUcrU'
+);
 
         const defaultData = {
             settings: {
@@ -899,105 +906,41 @@
             d.setDate(d.getDate() + offsetDays);
             return d.toISOString().split('T')[0];
         }
+function initDemoRecords(state) {
+    state.bookings = (state.bookings || []).filter(
+        booking => !['AG-1041', 'AG-1042', 'AG-1043'].includes(booking.id)
+    );
 
-        function initDemoRecords(state) {
-            const today = getRelativeDateStr(0);
-            const tomorrow = getRelativeDateStr(1);
+    state.transactions = (state.transactions || []).filter(
+        transaction => !['TX-901', 'TX-902'].includes(transaction.id)
+    );
+}
 
-            state.bookings = [
-                {
-                    id: 'AG-1041',
-                    clientName: 'Mariana Oliveira',
-                    clientPhone: '(21) 98842-1120',
-                    serviceId: 'srv2',
-                    serviceName: 'Knotless Braids (Sem Nó)',
-                    date: today,
-                    time: '08:00',
-                    includeJumbo: true,
-                    hairColor: 'Castanho Chocolate (Cor 4)',
-                    length: 'Cintura',
-                    notes: 'Pontas finas',
-                    totalPrice: 385,
-                    depositAmount: 115.50,
-                    remainingAmount: 269.50,
-                    paymentMethod: 'pix',
-                    status: 'Confirmado',
-                    createdAt: new Date().toISOString()
-                },
-                {
-                    id: 'AG-1042',
-                    clientName: 'Beatriz Costa',
-                    clientPhone: '(21) 97611-4409',
-                    serviceId: 'srv3',
-                    serviceName: 'Gypsy / Boho Braids',
-                    date: today,
-                    time: '14:00',
-                    includeJumbo: true,
-                    hairColor: 'Preto Natural (Cor 1 / 1B)',
-                    length: 'Meio das costas (Padrão)',
-                    notes: '',
-                    totalPrice: 425,
-                    depositAmount: 127.50,
-                    remainingAmount: 297.50,
-                    paymentMethod: 'pix',
-                    status: 'Aguardando Sinal',
-                    createdAt: new Date().toISOString()
-                },
-                {
-                    id: 'AG-1043',
-                    clientName: 'Juliana Mendes',
-                    clientPhone: '(21) 99123-8877',
-                    serviceId: 'srv4',
-                    serviceName: 'Fulani Braids',
-                    date: tomorrow,
-                    time: '08:00',
-                    includeJumbo: false,
-                    hairColor: 'Mel / Loiro Dourado (Cor 27)',
-                    length: 'Meio das costas (Padrão)',
-                    notes: 'Cliente levará 2 pacotes de jumbo',
-                    totalPrice: 260,
-                    depositAmount: 78.00,
-                    remainingAmount: 182.00,
-                    paymentMethod: 'card_link',
-                    status: 'Confirmado',
-                    createdAt: new Date().toISOString()
-                }
-            ];
-
-            state.transactions = [
-                {
-                    id: 'TX-901',
-                    date: new Date().toLocaleString('pt-BR'),
-                    description: 'Sinal Reserva - Mariana Oliveira (Knotless Braids)',
-                    method: 'Pix',
-                    grossAmount: 115.50,
-                    netAmount: 115.50
-                },
-                {
-                    id: 'TX-902',
-                    date: new Date().toLocaleString('pt-BR'),
-                    description: 'Sinal Reserva - Juliana Mendes (Fulani Braids)',
-                    method: 'Maquininha (Crédito 1x)',
-                    grossAmount: 78.00,
-                    netAmount: 75.51
-                }
-            ];
-        }
-
-        let appState = loadState();
-
-        function loadState() {
+let appState = loadState();
+              function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
+
                 if (raw) {
-                    return JSON.parse(raw);
+                    const saved = JSON.parse(raw);
+
+                    initDemoRecords(saved);
+
+                    localStorage.setItem(
+                        STORAGE_KEY,
+                        JSON.stringify(saved)
+                    );
+
+                    return saved;
                 }
             } catch (e) {
                 console.error('Erro ao ler localStorage:', e);
             }
+
             const fresh = JSON.parse(JSON.stringify(defaultData));
             initDemoRecords(fresh);
             saveState(fresh);
+
             return fresh;
         }
 
@@ -1053,9 +996,40 @@
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 300);
             }, 3500);
-        }
+        }        async function switchMainView(view) {
+            if (view === 'admin') {
+                try {
+                    const { data: sessionData, error: sessionError } =
+                        await supabaseClient.auth.getSession();
 
-        function switchMainView(view) {
+                    if (sessionError) {
+                        alert('Não foi possível verificar o acesso.');
+                        return;
+                    }
+
+                    if (!sessionData.session) {
+                        const senha = window.prompt('Digite sua senha de administradora:');
+
+                        if (!senha) return;
+
+                        const { error: loginError } =
+                            await supabaseClient.auth.signInWithPassword({
+                                email: 'sandrapaulinolopes73@gmail.com',
+                                password: senha
+                            });
+
+                        if (loginError) {
+                            alert('Senha incorreta ou erro no acesso. Tente novamente.');
+                            return;
+                        }
+                    }
+                } catch (erro) {
+                    console.error('Erro de autenticação:', erro);
+                    alert('Não foi possível validar seu acesso.');
+                    return;
+                }
+            }
+
             const clientSec = document.getElementById('view-client');
             const adminSec = document.getElementById('view-admin');
             const btnClient = document.getElementById('btn-view-client');
@@ -1079,6 +1053,7 @@
                 renderFinanceDashboard();
                 renderSettingsForm();
             }
+
             lucide.createIcons();
         }
 
@@ -2194,6 +2169,9 @@ function enviarParaGoogleAgenda(booking) {
 }
 
    
+
+
+
 
 
     </script>
